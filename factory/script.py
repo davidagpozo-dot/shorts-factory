@@ -1,0 +1,109 @@
+"""Paso 2: analizar a los ganadores y escribir un guion ORIGINAL con un LLM gratuito."""
+from __future__ import annotations
+
+import json
+import os
+import re
+
+import requests
+
+PROVIDERS = {
+    # GitHub Models: gratis dentro de GitHub Actions con el GITHUB_TOKEN (permiso models: read)
+    "github": ("https://models.github.ai/inference/chat/completions", "GITHUB_TOKEN", "github_model"),
+    # Gemini (endpoint compatible con OpenAI). Clave gratis en https://aistudio.google.com
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY", "gemini_model"),
+}
+
+SYSTEM = """You are the head writer of a faceless YouTube Shorts channel. You study what is
+working in the niche right now and write ORIGINAL scripts that use the same winning
+patterns (hook style, topic type, pacing) without copying anyone's content.
+
+Hard rules:
+- Only state facts that are well established and verifiable. No invented numbers,
+  no myths presented as truth. If unsure about a detail, leave it out.
+- The first sentence is the hook: max 12 words, creates curiosity or surprise, no greeting.
+- Short punchy sentences, spoken-word English, no emojis, no hashtags inside the script.
+- End with a line that loops back to the hook or invites a comment (e.g. a question).
+- Each scene = 1 or 2 sentences that will be shown over one stock video clip.
+- visual_query: 2-4 simple English words that a stock-footage site (Pexels) will match,
+  concrete and filmable (e.g. "octopus underwater", "ancient egypt pyramids", "night sky stars").
+Return ONLY valid JSON."""
+
+USER_TMPL = """Niche: {niche}
+Audience: {audience}
+Target length: about {seconds} seconds of narration (~{words} words total, 6-9 scenes).
+
+Top performing Shorts in the niche right now (ranked by views/hour + engagement):
+{winners}
+
+Topics this channel already covered (do NOT repeat them):
+{history}
+
+Tasks:
+1. Briefly analyze WHY the top videos work (hook patterns, topics, title formulas).
+2. Pick ONE fresh topic with high viral potential that fits those patterns.
+3. Write the script.
+
+Return JSON with exactly this shape:
+{{
+  "analysis": "3-5 bullet-like sentences about the winning patterns",
+  "inspired_by": ["titles of the 1-3 videos that inspired the pattern"],
+  "topic": "short topic label",
+  "title": "YouTube title, max 70 chars, curiosity driven",
+  "scenes": [{{"text": "narration", "visual_query": "stock footage search"}}],
+  "description": "2-3 sentence YouTube description",
+  "hashtags": ["#shorts", "..."],
+  "pinned_comment": "a question to spark comments",
+  "fact_check_notes": "the key claims and why they are accurate, for human review"
+}}"""
+
+
+def _fmt_winners(top: list[dict]) -> str:
+    lines = []
+    for i, v in enumerate(top, 1):
+        vph = f"{v['views_per_hour']:,} views/h" if v.get("views_per_hour") else f"{v['views']:,} views"
+        lines.append(f"{i}. \"{v['title']}\" — {vph}, {v['duration']}s, channel: {v['channel']}")
+    return "\n".join(lines) or "(no data today — rely on evergreen patterns of the niche)"
+
+
+def _extract_json(text: str) -> dict:
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    start, end = text.find("{"), text.rfind("}")
+    return json.loads(text[start : end + 1])
+
+
+def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
+    sc = cfg["script"]
+    provider = os.getenv("SCRIPT_PROVIDER", sc["provider"])
+    url, key_env, model_key = PROVIDERS[provider]
+    key = os.getenv(key_env)
+    if not key:
+        raise RuntimeError(f"Falta la variable {key_env} para el proveedor '{provider}'")
+
+    prompt = USER_TMPL.format(
+        niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
+        seconds=sc["target_seconds"], words=int(sc["target_seconds"] * 2.6),
+        winners=_fmt_winners(research["top"]),
+        history="\n".join(f"- {h['topic']}" for h in history[-120:]) or "(none yet)",
+    )
+    body = {
+        "model": sc[model_key],
+        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+        "temperature": 0.9,
+        "response_format": {"type": "json_object"},
+    }
+    last = None
+    for attempt in range(3):
+        resp = requests.post(url, json=body, timeout=120,
+                             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        if resp.status_code >= 400:
+            last = RuntimeError(f"{provider} HTTP {resp.status_code}: {resp.text[:300]}")
+            continue
+        try:
+            data = _extract_json(resp.json()["choices"][0]["message"]["content"])
+            assert data.get("scenes") and all(s.get("text") for s in data["scenes"])
+            print(f"[script] '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
+            return data
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise RuntimeError(f"No se pudo generar el guion: {last}")

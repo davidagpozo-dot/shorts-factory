@@ -1,0 +1,41 @@
+# ── Shorts Factory: configuración ──────────────────────────────
+[channel]
+niche = "curiosities, mind-blowing facts, history, science and nature trivia"
+language = "en"
+# Público al que va dirigido (le da contexto al guionista IA)
+audience = "curious people 16-40 who love 'did you know' style facts"
+
+[research]
+# Búsquedas que se usan para encontrar Shorts que funcionan en tu nicho
+queries = [
+  "did you know facts #shorts",
+  "mind blowing facts #shorts",
+  "history facts #shorts",
+  "science facts #shorts",
+  "animal facts #shorts",
+  "space facts #shorts",
+]
+days_back = 7          # solo vídeos publicados en los últimos N días
+max_per_query = 25
+top_n = 15             # cuántos ganadores se pasan al guionista
+
+[script]
+# Proveedor del guion (gratis): "github" usa GitHub Models con el GITHUB_TOKEN
+# de la Action (no necesitas clave). "gemini" usa GEMINI_API_KEY (gratis en AI Studio).
+provider = "github"
+github_model = "openai/gpt-4.1"
+gemini_model = "gemini-2.5-flash"
+target_seconds = 45
+
+[voice]
+voice = "en-US-AndrewMultilingualNeural"   # otras: en-US-ChristopherNeural, en-US-GuyNeural, en-GB-RyanNeural
+rate = "+10%"
+pitch = "+0Hz"
+
+[video]
+width = 1080
+height = 1920
+fps = 30
+music_volume = 0.12    # si pones MP3 libres de derechos en /music se usa uno al azar
+font = "DejaVu Sans"
+caption_words = 3      # palabras por bloque de subtítulo

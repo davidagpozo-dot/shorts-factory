@@ -1,0 +1,151 @@
+"""Orquestador diario: investigar → guion → voz → imágenes → montaje → paquete listo para subir.
+
+Uso:
+    python -m factory.main            # ejecución real (necesita internet y claves)
+    python -m factory.main --offline  # prueba del montaje sin red (guion de ejemplo, voz sintética)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import tomllib
+from datetime import date
+from pathlib import Path
+
+from . import edit
+
+HISTORY = Path("data/history.json")
+
+
+def load_cfg() -> dict:
+    with open("config.toml", "rb") as f:
+        return tomllib.load(f)
+
+
+def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[str], total: float) -> None:
+    tags = " ".join(script.get("hashtags", []))
+    winners = "\n".join(
+        f"| {i} | [{v['title'][:60]}]({v['url']}) | {v['views']:,} | {v.get('views_per_hour') or '-'} |"
+        for i, v in enumerate(research["top"][:10], 1))
+    narration = "\n".join(f"{i}. {s['text']}  _(visual: {s.get('visual_query','')})_"
+                          for i, s in enumerate(script["scenes"], 1))
+    md = f"""# {script['title']}
+
+**Duración:** {total:.0f}s · **Tema:** {script.get('topic','')}
+
+## Para copiar en YouTube
+**Título:**
+```
+{script['title']}
+```
+**Descripción:**
+```
+{script.get('description','')}
+
+{tags}
+```
+**Comentario fijado:**
+```
+{script.get('pinned_comment','')}
+```
+
+## ✅ Revisión antes de publicar
+- [ ] Comprobar los datos (notas abajo)
+- [ ] Ver el vídeo entero: clips adecuados y subtítulos correctos
+- [ ] Al subir: marcar "Contenido alterado o sintético" si YouTube lo pide (voz IA)
+
+**Notas de verificación del guionista IA:** {script.get('fact_check_notes','')}
+
+## Guion
+{narration}
+
+## Por qué este vídeo (análisis de hoy)
+{script.get('analysis','')}
+
+Inspirado en el patrón de: {', '.join(script.get('inspired_by', []))}
+
+### Shorts que mejor funcionan hoy en el nicho ({research['source']}, {research['analyzed']} analizados)
+| # | Vídeo | Vistas | Vistas/hora |
+|---|---|---|---|
+{winners}
+
+## Créditos de imágenes (Pexels, uso gratuito)
+{chr(10).join('- ' + c for c in credits if c) or '- Fondos generados'}
+"""
+    (out_dir / "metadata.md").write_text(md, encoding="utf-8")
+
+
+def offline_fixtures(cfg: dict, work: Path):
+    """Simula research/guion/voz para probar el montaje sin conexión."""
+    research = {"source": "offline", "analyzed": 0, "top": []}
+    script = {
+        "topic": "octopus hearts", "title": "Octopuses Have THREE Hearts (and blue blood)",
+        "scenes": [{"text": t, "visual_query": "octopus"} for t in [
+            "An octopus has three hearts.", "Two pump blood to the gills.",
+            "The third pumps it to the rest of the body.", "And their blood is blue, not red.",
+            "Would you rather have three hearts or blue blood?"]],
+        "description": "Test video", "hashtags": ["#shorts", "#facts"], "pinned_comment": "?",
+        "analysis": "offline", "inspired_by": [], "fact_check_notes": "offline",
+    }
+    words, durs, t, parts = [], [], 0.0, []
+    for i, s in enumerate(script["scenes"]):
+        ws = s["text"].split()
+        d = 0.32 * len(ws) + 0.3
+        for j, w in enumerate(ws):
+            words.append({"word": w, "start": t + j * 0.32, "end": t + (j + 1) * 0.32})
+        p = work / f"vo_{i:02d}.m4a"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                        f"sine=frequency={300 + 60 * i}:duration={d}", "-c:a", "aac", str(p)], check=True)
+        parts.append(p); durs.append(d); t += d
+    from .voice import concat_audio
+    voice = work / "voice.m4a"
+    concat_audio(parts, 0.0, voice)
+    return research, script, voice, words, durs
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--date", default=date.today().isoformat())
+    args = ap.parse_args()
+
+    cfg = load_cfg()
+    out_dir = Path("output") / args.date
+    work = out_dir / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    history = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
+
+    if args.offline:
+        research, script, voice, words, durs = offline_fixtures(cfg, work)
+    else:
+        from .research import find_winners
+        from .script import write_script
+        from .voice import narrate
+        research = find_winners(cfg)
+        script = write_script(cfg, research, history)
+        voice, words, durs = narrate(script["scenes"], work, cfg)
+    (out_dir / "research.json").write_text(json.dumps(research, indent=2, ensure_ascii=False))
+    (out_dir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
+
+    from .visuals import fetch_visual
+    used, clips, credits = set(), [], []
+    for i, (scene, d) in enumerate(zip(script["scenes"], durs)):
+        vis = {"type": "none", "path": None, "credit": ""} if args.offline else \
+            fetch_visual(scene.get("visual_query", ""), d, work, i, used)
+        credits.append(vis["credit"])
+        clips.append(edit.render_scene(vis, d, work / f"scene_{i:02d}.mp4", cfg))
+        print(f"[visuals] escena {i+1}: {vis['type']} · '{scene.get('visual_query','')}'")
+
+    total = sum(durs)
+    edit.assemble(clips, voice, words, total, work, out_dir / "short.mp4", cfg)
+    write_metadata(out_dir, script, research, credits, total)
+
+    if not args.offline:
+        history.append({"date": args.date, "topic": script.get("topic", ""), "title": script["title"]})
+        HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
+    print(f"✅ Listo: {out_dir}/short.mp4 y {out_dir}/metadata.md")
+
+
+if __name__ == "__main__":
+    main()

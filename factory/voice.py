@@ -1,0 +1,68 @@
+"""Paso 3: voz en off gratis con Microsoft Edge TTS + tiempos de cada palabra para subtítulos."""
+from __future__ import annotations
+
+import asyncio
+import subprocess
+from pathlib import Path
+
+import edge_tts
+
+
+def audio_duration(path: Path) -> float:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True)
+    return float(out.stdout.strip())
+
+
+async def _synth(text: str, out: Path, cfg: dict) -> list[dict]:
+    v = cfg["voice"]
+    comm = edge_tts.Communicate(text, v["voice"], rate=v["rate"], pitch=v["pitch"], boundary="WordBoundary")
+    words = []
+    with open(out, "wb") as f:
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                f.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                start = chunk["offset"] / 1e7
+                words.append({"word": chunk["text"], "start": start, "end": start + chunk["duration"] / 1e7})
+    return words
+
+
+def narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[dict], list[float]]:
+    """Sintetiza cada escena por separado (así sabemos exactamente cuánto dura cada clip).
+
+    Devuelve: audio completo, lista de palabras con tiempos absolutos, duración por escena.
+    """
+    workdir.mkdir(parents=True, exist_ok=True)
+    gap = 0.12  # pequeña pausa entre escenas para que respire
+    parts, all_words, durations, t = [], [], [], 0.0
+    for i, scene in enumerate(scenes):
+        mp3 = workdir / f"vo_{i:02d}.mp3"
+        for attempt in range(3):
+            try:
+                words = asyncio.run(_synth(scene["text"], mp3, cfg))
+                break
+            except Exception:  # noqa: BLE001
+                if attempt == 2:
+                    raise
+        d = audio_duration(mp3) + gap
+        all_words += [{**w, "start": w["start"] + t, "end": w["end"] + t} for w in words]
+        durations.append(d)
+        parts.append(mp3)
+        t += d
+    voice = workdir / "voice.m4a"
+    concat_audio(parts, gap, voice)
+    print(f"[voice] {t:.1f}s de narración, {len(all_words)} palabras")
+    return voice, all_words, durations
+
+
+def concat_audio(parts: list[Path], gap: float, out: Path) -> None:
+    inputs, filters = [], []
+    for i, p in enumerate(parts):
+        inputs += ["-i", str(p)]
+        filters.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=mono,apad=pad_dur={gap}[a{i}]")
+    filt = ";".join(filters) + ";" + "".join(f"[a{i}]" for i in range(len(parts))) + \
+        f"concat=n={len(parts)}:v=0:a=1[out]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", filt,
+                    "-map", "[out]", "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
