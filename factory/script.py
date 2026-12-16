@@ -98,12 +98,18 @@ def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
                              headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
         if resp.status_code >= 400:
             last = RuntimeError(f"{provider} HTTP {resp.status_code}: {resp.text[:300]}")
+            print(f"[script] intento {attempt + 1}: {last}")
+            body.pop("response_format", None)
             continue
+        raw = resp.text
         try:
-            data = _extract_json(resp.json()["choices"][0]["message"]["content"])
+            content = resp.json()["choices"][0]["message"].get("content") or ""
+            data = _extract_json(content)
             assert data.get("scenes") and all(s.get("text") for s in data["scenes"])
             print(f"[script] '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
             return data
         except Exception as exc:  # noqa: BLE001
             last = exc
+            print(f"[script] intento {attempt + 1}: respuesta no válida ({exc}): {raw[:600]}")
+            body.pop("response_format", None)  # algunos modelos no lo admiten
     raise RuntimeError(f"No se pudo generar el guion: {last}")
