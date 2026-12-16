@@ -25,7 +25,7 @@ top_n = 15             # cuántos ganadores se pasan al guionista
 provider = "github"
 github_model = "openai/gpt-4.1"
 gemini_model = "gemini-2.5-flash"
-pollinations_model = "openai"   # respaldo sin clave si los anteriores fallan
+pollinations_model = ""        # respaldo sin clave si los anteriores fallan
 target_seconds = 45
 
 [voice]

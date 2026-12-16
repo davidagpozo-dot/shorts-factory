@@ -87,7 +87,7 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
     if provider == "github":
         headers.update({"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
     body = {
-        "model": sc.get(model_key, "openai"),
+        **({"model": sc[model_key]} if sc.get(model_key) else {}),
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
         "temperature": 0.9,
         "response_format": {"type": "json_object"},
@@ -110,7 +110,9 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
             last = exc
             print(f"[script] {provider} intento {attempt + 1}: HTTP {resp.status_code} ({exc}): {raw[:400]!r}")
             body.pop("response_format", None)  # algunos modelos no lo admiten
-            time.sleep(3)
+            if resp.status_code == 400 and "model" in raw.lower():
+                body.pop("model", None)  # usa el modelo por defecto del proveedor
+            time.sleep(50 if resp.status_code in (402, 429) else 3)
     raise RuntimeError(str(last))
 
 
