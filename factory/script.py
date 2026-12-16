@@ -13,6 +13,8 @@ PROVIDERS = {
     "github": ("https://models.github.ai/inference/chat/completions", "GITHUB_TOKEN", "github_model"),
     # Gemini (endpoint compatible con OpenAI). Clave gratis en https://aistudio.google.com
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY", "gemini_model"),
+    # Groq: clave gratis en https://console.groq.com/keys
+    "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "groq_model"),
     # Respaldo gratuito sin clave
     "pollinations": ("https://text.pollinations.ai/openai", None, "pollinations_model"),
 }
@@ -119,7 +121,7 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
 def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
     sc = cfg["script"]
     first = os.getenv("SCRIPT_PROVIDER", sc["provider"])
-    order = [first] + [p for p in ("github", "gemini", "pollinations") if p != first]
+    order = [first] + [p for p in ("gemini", "groq", "github", "pollinations") if p != first]
     prompt = USER_TMPL.format(
         niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
         seconds=sc["target_seconds"], words=int(sc["target_seconds"] * 2.6),

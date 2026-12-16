@@ -22,9 +22,10 @@ top_n = 15             # cuántos ganadores se pasan al guionista
 [script]
 # Proveedor del guion (gratis): "github" usa GitHub Models con el GITHUB_TOKEN
 # de la Action (no necesitas clave). "gemini" usa GEMINI_API_KEY (gratis en AI Studio).
-provider = "github"
+provider = "gemini"   # si falta su clave prueba groq, github y pollinations
 github_model = "openai/gpt-4.1"
 gemini_model = "gemini-2.5-flash"
+groq_model = "llama-3.3-70b-versatile"
 pollinations_model = ""        # respaldo sin clave si los anteriores fallan
 target_seconds = 45
 

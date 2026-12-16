@@ -25,7 +25,7 @@ Tú solo lo revisas y lo subes a YouTube (≈2 min al día).
 2. **Consigue 2 claves gratuitas** y añádelas en el repo → *Settings → Secrets and variables → Actions → New repository secret*:
    - `PEXELS_API_KEY` *(opcional)* → https://www.pexels.com/api/. Añade clips de vídeo en movimiento. Sin ella se usan fotos libres de **Wikimedia Commons** (sin clave) con efecto Ken Burns; los créditos obligatorios ya van en la descripción.
    - `YT_API_KEY` → Google Cloud Console → crea un proyecto → habilita *YouTube Data API v3* → *Credenciales → Crear clave de API*. **Recomendada** (sin ella se usa yt-dlp, que a veces YouTube bloquea desde servidores).
-   - `GEMINI_API_KEY` *(opcional)* → https://aistudio.google.com/apikey. Solo si prefieres Gemini; cambia `provider = "gemini"` en `config.toml`.
+   - **Una clave para el guion** (gratis, elige una): `GEMINI_API_KEY` → https://aistudio.google.com/apikey · o `GROQ_API_KEY` → https://console.groq.com/keys
 3. **Pruébalo**: pestaña *Actions → Daily Short → Run workflow*. En unos minutos tendrás el vídeo en *Releases*.
 4. A partir de ahí se ejecuta solo cada día a las 06:17 UTC (cámbialo en `.github/workflows/daily-short.yml`).
 
