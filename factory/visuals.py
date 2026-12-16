@@ -18,6 +18,9 @@ PEXELS = "https://api.pexels.com"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 UA = {"User-Agent": "ShortsFactory/1.0 (open-source shorts generator; python-requests)"}
 OK_LICENSES = ("public domain", "pd", "cc0", "cc by", "cc-by")
+FILLER = {"cute", "adorable", "many", "group", "of", "close", "up", "closeup", "aerial", "view", "beautiful",
+          "amazing", "floating", "swimming", "together", "a", "an", "the", "in", "on", "with", "and", "shot",
+          "footage", "cinematic", "slow", "motion", "big", "small", "little", "huge", "giant", "funny", "scary"}
 BAD_WORDS = ("map", "diagram", "logo", "chart", "graph", "flag", "coat of arms", "svg", "icon", "signature")
 
 
@@ -65,7 +68,7 @@ def _commons_photo(q: str, used: set) -> dict | None:
         lic = meta.get("LicenseShortName", {}).get("value", "")
         title = pg.get("title", "")
         if (pg["pageid"] in used or info.get("mime") not in ("image/jpeg", "image/png")
-                or info.get("width", 0) < 900 or info.get("height", 0) < 700
+                or info.get("width", 0) < 640 or info.get("height", 0) < 480
                 or not lic.lower().startswith(OK_LICENSES)
                 or any(b in title.lower() for b in BAD_WORDS)):
             continue
@@ -80,10 +83,23 @@ def _commons_photo(q: str, used: set) -> dict | None:
             "credit": f"{artist[:80]} / Wikimedia Commons, {lic} {info.get('descriptionurl', '')}"}
 
 
-def fetch_visual(query: str, min_seconds: float, dest_dir: Path, idx: int, used: set) -> dict:
+def _variants(query: str, subject: str) -> list[str]:
+    """De 'cute sea otters floating' saca ['cute sea otters floating', 'sea otters', 'sea otter', ...]."""
+    out = [query] if query else []
+    core = [w for w in re.findall(r"[\w'-]+", query.lower()) if w not in FILLER]
+    if core:
+        out += [" ".join(core), " ".join(core[-2:])]
+        sing = [w[:-1] if w.endswith("s") and not w.endswith("ss") and len(w) > 3 else w for w in core]
+        out += [" ".join(sing), " ".join(sing[-2:])]
+    if subject:
+        out.append(subject)
+    return [q for q in dict.fromkeys(out) if q.strip()]
+
+
+def fetch_visual(query: str, min_seconds: float, dest_dir: Path, idx: int, used: set, subject: str = "") -> dict:
     """Devuelve {"type": "video"|"photo"|"none", "path": Path|None, "credit": str}."""
     dest_dir.mkdir(parents=True, exist_ok=True)
-    queries = [query, " ".join(query.split()[:2]), query.split()[0]] if query else []
+    queries = _variants(query, subject)
     for q in dict.fromkeys(queries):
         data = _get("/videos/search", {"query": q, "orientation": "portrait", "per_page": 15, "size": "medium"})
         candidates = [v for v in data.get("videos", []) if v["id"] not in used and v.get("duration", 0) >= 3]

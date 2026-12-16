@@ -42,9 +42,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           D=$(date -u +%F)
+          TAG="short-$D"; gh release view "$TAG" >/dev/null 2>&1 && TAG="short-$(date -u +%F-%H%M)"
           TITLE=$(python -c "import json;print(json.load(open('output/$D/script.json'))['title'])")
           cp output/$D/short.mp4 "output/$D/short-$D.mp4"
-          gh release create "short-$D" "output/$D/short-$D.mp4" output/$D/metadata.md output/$D/script.json \
+          gh release create "$TAG" "output/$D/short-$D.mp4" output/$D/metadata.md output/$D/script.json \
             --title "$D · $TITLE" --notes-file output/$D/metadata.md
 
       - name: Guardar historial de temas (para no repetir)

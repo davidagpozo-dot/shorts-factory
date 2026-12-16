@@ -131,11 +131,18 @@ def main() -> None:
     (out_dir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
 
     from .visuals import fetch_visual
-    used, clips, credits = set(), [], []
+    used, visuals, credits, clips = set(), [], [], []
     for i, (scene, d) in enumerate(zip(script["scenes"], durs)):
         vis = {"type": "none", "path": None, "credit": ""} if args.offline else \
-            fetch_visual(scene.get("visual_query", ""), d, work, i, used)
+            fetch_visual(scene.get("visual_query", ""), d, work, i, used,
+                         subject=script.get("image_subject") or script.get("topic", ""))
+        visuals.append(vis)
         credits.append(vis["credit"])
+    # mejor repetir una imagen del tema (con otro zoom) que dejar un fondo vacío
+    found = [v for v in visuals if v["type"] != "none"]
+    for i, (scene, d, vis) in enumerate(zip(script["scenes"], durs, visuals)):
+        if vis["type"] == "none" and found:
+            vis = found[i % len(found)]
         clips.append(edit.render_scene(vis, d, work / f"scene_{i:02d}.mp4", cfg))
         print(f"[visuals] escena {i+1}: {vis['type']} · '{scene.get('visual_query','')}'")
 
