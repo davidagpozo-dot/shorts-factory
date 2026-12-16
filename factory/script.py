@@ -112,6 +112,11 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
             last = exc
             print(f"[script] {provider} intento {attempt + 1}: HTTP {resp.status_code} ({exc}): {raw[:400]!r}")
             body.pop("response_format", None)  # algunos modelos no lo admiten
+            suggested = re.search(r"use models/([\w.-]+)", raw)
+            if resp.status_code == 404 and suggested:  # modelo retirado: usa el que recomienda el proveedor
+                body["model"] = suggested.group(1)
+                print(f"[script] cambiando a modelo {body['model']}")
+                continue
             if resp.status_code == 400 and "model" in raw.lower():
                 body.pop("model", None)  # usa el modelo por defecto del proveedor
             time.sleep(50 if resp.status_code in (402, 429) else 3)
