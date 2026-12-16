@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import requests
 
@@ -12,6 +13,8 @@ PROVIDERS = {
     "github": ("https://models.github.ai/inference/chat/completions", "GITHUB_TOKEN", "github_model"),
     # Gemini (endpoint compatible con OpenAI). Clave gratis en https://aistudio.google.com
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY", "gemini_model"),
+    # Respaldo gratuito sin clave
+    "pollinations": ("https://text.pollinations.ai/openai", None, "pollinations_model"),
 }
 
 SYSTEM = """You are the head writer of a faceless YouTube Shorts channel. You study what is
@@ -72,44 +75,62 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
-def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
+def _call(provider: str, cfg: dict, prompt: str) -> dict:
     sc = cfg["script"]
-    provider = os.getenv("SCRIPT_PROVIDER", sc["provider"])
     url, key_env, model_key = PROVIDERS[provider]
-    key = os.getenv(key_env)
-    if not key:
-        raise RuntimeError(f"Falta la variable {key_env} para el proveedor '{provider}'")
-
-    prompt = USER_TMPL.format(
-        niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
-        seconds=sc["target_seconds"], words=int(sc["target_seconds"] * 2.6),
-        winners=_fmt_winners(research["top"]),
-        history="\n".join(f"- {h['topic']}" for h in history[-120:]) or "(none yet)",
-    )
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if key_env:
+        key = os.getenv(key_env)
+        if not key:
+            raise RuntimeError(f"falta {key_env}")
+        headers["Authorization"] = f"Bearer {key}"
+    if provider == "github":
+        headers.update({"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
     body = {
-        "model": sc[model_key],
+        "model": sc.get(model_key, "openai"),
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
         "temperature": 0.9,
         "response_format": {"type": "json_object"},
     }
     last = None
     for attempt in range(3):
-        resp = requests.post(url, json=body, timeout=120,
-                             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-        if resp.status_code >= 400:
-            last = RuntimeError(f"{provider} HTTP {resp.status_code}: {resp.text[:300]}")
-            print(f"[script] intento {attempt + 1}: {last}")
-            body.pop("response_format", None)
+        try:
+            resp = requests.post(url, json=body, timeout=180, headers=headers, allow_redirects=True)
+        except requests.RequestException as exc:
+            last = exc
             continue
         raw = resp.text
         try:
+            resp.raise_for_status()
             content = resp.json()["choices"][0]["message"].get("content") or ""
             data = _extract_json(content)
             assert data.get("scenes") and all(s.get("text") for s in data["scenes"])
-            print(f"[script] '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
             return data
         except Exception as exc:  # noqa: BLE001
             last = exc
-            print(f"[script] intento {attempt + 1}: respuesta no válida ({exc}): {raw[:600]}")
+            print(f"[script] {provider} intento {attempt + 1}: HTTP {resp.status_code} ({exc}): {raw[:400]!r}")
             body.pop("response_format", None)  # algunos modelos no lo admiten
-    raise RuntimeError(f"No se pudo generar el guion: {last}")
+            time.sleep(3)
+    raise RuntimeError(str(last))
+
+
+def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
+    sc = cfg["script"]
+    first = os.getenv("SCRIPT_PROVIDER", sc["provider"])
+    order = [first] + [p for p in ("github", "gemini", "pollinations") if p != first]
+    prompt = USER_TMPL.format(
+        niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
+        seconds=sc["target_seconds"], words=int(sc["target_seconds"] * 2.6),
+        winners=_fmt_winners(research["top"]),
+        history="\n".join(f"- {h['topic']}" for h in history[-120:]) or "(none yet)",
+    )
+    errors = []
+    for provider in order:
+        try:
+            data = _call(provider, cfg, prompt)
+            print(f"[script] '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
+            return data
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{provider}: {exc}")
+            print(f"[script] {provider} no disponible: {exc}")
+    raise RuntimeError("No se pudo generar el guion. " + " | ".join(errors))
