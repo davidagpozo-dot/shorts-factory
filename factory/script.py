@@ -94,8 +94,9 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
         "temperature": 0.9,
         "response_format": {"type": "json_object"},
     }
+    backups = list(sc.get(f"{provider}_backup_models", []))
     last = None
-    for attempt in range(3):
+    for attempt in range(6):
         try:
             resp = requests.post(url, json=body, timeout=180, headers=headers, allow_redirects=True)
         except requests.RequestException as exc:
@@ -119,7 +120,12 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
                 continue
             if resp.status_code == 400 and "model" in raw.lower():
                 body.pop("model", None)  # usa el modelo por defecto del proveedor
-            time.sleep(50 if resp.status_code in (402, 429) else 3)
+            if resp.status_code >= 500 and backups and attempt % 2 == 1:
+                body["model"] = backups.pop(0)  # modelo saturado: prueba otro
+                print(f"[script] probando modelo {body['model']}")
+            time.sleep(50 if resp.status_code in (402, 429) else 15 * (attempt + 1) if resp.status_code >= 500 else 3)
+            if attempt >= 2 and resp.status_code < 500 and resp.status_code not in (402, 429):
+                break
     raise RuntimeError(str(last))
 
 

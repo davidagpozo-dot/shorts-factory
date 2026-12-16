@@ -25,6 +25,7 @@ top_n = 15             # cuántos ganadores se pasan al guionista
 provider = "gemini"   # si falta su clave prueba groq, github y pollinations
 github_model = "openai/gpt-4.1"
 gemini_model = "gemini-3.5-flash-lite"
+gemini_backup_models = ["gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]
 groq_model = "llama-3.3-70b-versatile"
 pollinations_model = ""        # respaldo sin clave si los anteriores fallan
 target_seconds = 45
