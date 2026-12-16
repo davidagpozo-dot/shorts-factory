@@ -16,14 +16,14 @@ Tú solo lo revisas y lo subes a YouTube (≈2 min al día).
 | Investigación | YouTube Data API v3 (o yt-dlp sin clave) | Gratis |
 | Guion | GitHub Models (con el token de la Action) o Gemini | Gratis |
 | Voz | Edge TTS | Gratis |
-| Imágenes | Pexels API | Gratis |
+| Imágenes | Wikimedia Commons (sin clave) y/o Pexels | Gratis |
 | Montaje y ejecución | ffmpeg + GitHub Actions | Gratis |
 
 ## Puesta en marcha (10 minutos)
 
 1. **Sube esta carpeta a un repo de GitHub** (público = minutos de Actions ilimitados; privado = 2.000 min/mes gratis, de sobra: cada vídeo tarda ~3-5 min).
 2. **Consigue 2 claves gratuitas** y añádelas en el repo → *Settings → Secrets and variables → Actions → New repository secret*:
-   - `PEXELS_API_KEY` → https://www.pexels.com/api/ (registro gratis, clave al instante). **Obligatoria** para tener clips reales; sin ella salen fondos degradados.
+   - `PEXELS_API_KEY` *(opcional)* → https://www.pexels.com/api/. Añade clips de vídeo en movimiento. Sin ella se usan fotos libres de **Wikimedia Commons** (sin clave) con efecto Ken Burns; los créditos obligatorios ya van en la descripción.
    - `YT_API_KEY` → Google Cloud Console → crea un proyecto → habilita *YouTube Data API v3* → *Credenciales → Crear clave de API*. **Recomendada** (sin ella se usa yt-dlp, que a veces YouTube bloquea desde servidores).
    - `GEMINI_API_KEY` *(opcional)* → https://aistudio.google.com/apikey. Solo si prefieres Gemini; cambia `provider = "gemini"` en `config.toml`.
 3. **Pruébalo**: pestaña *Actions → Daily Short → Run workflow*. En unos minutos tendrás el vídeo en *Releases*.

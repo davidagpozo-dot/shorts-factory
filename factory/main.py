@@ -25,6 +25,8 @@ def load_cfg() -> dict:
 
 def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[str], total: float) -> None:
     tags = " ".join(script.get("hashtags", []))
+    commons = [c for c in credits if "Wikimedia" in c]
+    attribution = ("\n\nImages: " + " | ".join(dict.fromkeys(commons))) if commons else ""
     winners = "\n".join(
         f"| {i} | [{v['title'][:60]}]({v['url']}) | {v['views']:,} | {v.get('views_per_hour') or '-'} |"
         for i, v in enumerate(research["top"][:10], 1))
@@ -43,7 +45,7 @@ def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[st
 ```
 {script.get('description','')}
 
-{tags}
+{tags}{attribution}
 ```
 **Comentario fijado:**
 ```
@@ -70,7 +72,7 @@ Inspirado en el patrón de: {', '.join(script.get('inspired_by', []))}
 |---|---|---|---|
 {winners}
 
-## Créditos de imágenes (Pexels, uso gratuito)
+## Créditos de imágenes (Pexels / Wikimedia Commons)
 {chr(10).join('- ' + c for c in credits if c) or '- Fondos generados'}
 """
     (out_dir / "metadata.md").write_text(md, encoding="utf-8")

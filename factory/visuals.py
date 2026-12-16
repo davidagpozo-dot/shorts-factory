@@ -1,17 +1,24 @@
-"""Paso 4: imágenes. Clips de vídeo verticales gratis de Pexels (PEXELS_API_KEY gratuita).
+"""Paso 4: imágenes.
 
-Si no hay clip de vídeo se usa una foto (con efecto Ken Burns en el montaje) y,
-como último recurso, un fondo degradado.
+1. Pexels (si hay PEXELS_API_KEY): clips de vídeo verticales o fotos.
+2. Wikimedia Commons (sin clave): fotos libres reales, animadas con efecto Ken Burns.
+3. Último recurso: fondo degradado.
 """
 from __future__ import annotations
 
 import os
+import html
 import random
+import re
 from pathlib import Path
 
 import requests
 
 PEXELS = "https://api.pexels.com"
+COMMONS = "https://commons.wikimedia.org/w/api.php"
+UA = {"User-Agent": "ShortsFactory/1.0 (open-source shorts generator; python-requests)"}
+OK_LICENSES = ("public domain", "pd", "cc0", "cc by", "cc-by")
+BAD_WORDS = ("map", "diagram", "logo", "chart", "graph", "flag", "coat of arms", "svg", "icon", "signature")
 
 
 def _get(path: str, params: dict) -> dict:
@@ -32,12 +39,45 @@ def _best_video_file(video: dict) -> dict | None:
 
 
 def _download(url: str, dest: Path) -> Path:
-    with requests.get(url, stream=True, timeout=120) as r:
+    with requests.get(url, stream=True, timeout=120, headers=UA) as r:
         r.raise_for_status()
         with open(dest, "wb") as f:
             for chunk in r.iter_content(1 << 16):
                 f.write(chunk)
     return dest
+
+
+def _commons_photo(q: str, used: set) -> dict | None:
+    """Busca una foto con licencia libre en Wikimedia Commons (no necesita clave)."""
+    try:
+        r = requests.get(COMMONS, headers=UA, timeout=30, params={
+            "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
+            "gsrsearch": f"{q} filetype:bitmap", "gsrlimit": 20, "prop": "imageinfo",
+            "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1600,
+        })
+        pages = (r.json().get("query") or {}).get("pages", {}).values() if r.ok else []
+    except Exception:  # noqa: BLE001
+        return None
+    good = []
+    for pg in pages:
+        info = (pg.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata", {})
+        lic = meta.get("LicenseShortName", {}).get("value", "")
+        title = pg.get("title", "")
+        if (pg["pageid"] in used or info.get("mime") not in ("image/jpeg", "image/png")
+                or info.get("width", 0) < 900 or info.get("height", 0) < 700
+                or not lic.lower().startswith(OK_LICENSES)
+                or any(b in title.lower() for b in BAD_WORDS)):
+            continue
+        artist = re.sub(r"<[^>]+>", "", html.unescape(meta.get("Artist", {}).get("value", "Unknown"))).strip()
+        ratio = info["height"] / info["width"]  # preferimos imágenes más verticales
+        good.append((pg.get("index", 99) - 8 * min(ratio, 1.5), pg, info, lic, artist))
+    if not good:
+        return None
+    _, pg, info, lic, artist = min(good, key=lambda g: g[0])
+    used.add(pg["pageid"])
+    return {"url": info.get("thumburl") or info["url"],
+            "credit": f"{artist[:80]} / Wikimedia Commons, {lic} {info.get('descriptionurl', '')}"}
 
 
 def fetch_visual(query: str, min_seconds: float, dest_dir: Path, idx: int, used: set) -> dict:
@@ -62,4 +102,12 @@ def fetch_visual(query: str, min_seconds: float, dest_dir: Path, idx: int, used:
             used.add(p["id"])
             path = _download(p["src"]["large2x"], dest_dir / f"img_{idx:02d}.jpg")
             return {"type": "photo", "path": path, "credit": f"{p['photographer']} (Pexels) {p['url']}"}
+    for q in dict.fromkeys(queries):
+        c = _commons_photo(q, used)
+        if c:
+            try:
+                path = _download(c["url"], dest_dir / f"img_{idx:02d}.jpg")
+                return {"type": "photo", "path": path, "credit": c["credit"]}
+            except Exception:  # noqa: BLE001
+                continue
     return {"type": "none", "path": None, "credit": ""}
