@@ -85,7 +85,12 @@ def _commons_photo(q: str, used: set) -> dict | None:
 
 def _variants(query: str, subject: str) -> list[str]:
     """De 'cute sea otters floating' saca ['cute sea otters floating', 'sea otters', 'sea otter', ...]."""
-    out = [query] if query else []
+    out = []
+    subj_words = {w.rstrip("s") for w in subject.lower().split()} - FILLER
+    if subject and query and not any(w.rstrip("s") in subj_words for w in query.lower().split()):
+        out += [f"{subject} {query}", subject]  # 'plant stem' -> 'banana plant stem', luego 'banana' (evita fotos fuera de tema)
+    if query:
+        out.append(query)
     core = [w for w in re.findall(r"[\w'-]+", query.lower()) if w not in FILLER]
     if core:
         out += [" ".join(core), " ".join(core[-2:])]

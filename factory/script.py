@@ -83,9 +83,12 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
-def _call(provider: str, cfg: dict, prompt: str) -> dict:
+def _call(provider: str, cfg: dict, messages: list[dict], validate=None, temperature: float = 0.9) -> dict:
+    """Llama a un LLM compatible con OpenAI y devuelve el JSON de su respuesta.
+
+    validate(data) -> None si es válido, o un texto con la corrección que hay que pedirle al modelo.
+    """
     sc = cfg["script"]
-    min_words = int(sc["target_seconds"] * 2.6 * 0.8)
     url, key_env, model_key = PROVIDERS[provider]
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if key_env:
@@ -97,8 +100,8 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
         headers.update({"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
     body = {
         **({"model": sc[model_key]} if sc.get(model_key) else {}),
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-        "temperature": 0.9,
+        "messages": list(messages),
+        "temperature": temperature,
         "response_format": {"type": "json_object"},
     }
     backups = list(sc.get(f"{provider}_backup_models", []))
@@ -114,14 +117,11 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
             resp.raise_for_status()
             content = resp.json()["choices"][0]["message"].get("content") or ""
             data = _extract_json(content)
-            assert data.get("scenes") and all(s.get("text") for s in data["scenes"]), "guion sin escenas"
-            n = sum(len(sc_["text"].split()) for sc_ in data["scenes"])
-            if n < min_words and attempt < 4:
-                print(f"[script] guion demasiado corto ({n} palabras, mínimo {min_words}); pidiendo uno más largo")
-                body["messages"] = body["messages"][:2] + [
-                    {"role": "assistant", "content": content},
-                    {"role": "user", "content": f"Too short: {n} words. Rewrite the full JSON with at least "
-                                                f"{min_words + 10} words of narration (add more scenes and details)."}]
+            fix = validate(data) if validate else None
+            if fix and attempt < 4:
+                print(f"[script] corrección pedida al modelo: {fix[:120]}")
+                body["messages"] = list(messages) + [{"role": "assistant", "content": content},
+                                                     {"role": "user", "content": fix}]
                 continue
             return data
         except Exception as exc:  # noqa: BLE001
@@ -144,10 +144,25 @@ def _call(provider: str, cfg: dict, prompt: str) -> dict:
     raise RuntimeError(str(last))
 
 
+def _providers(cfg: dict) -> list[str]:
+    first = os.getenv("SCRIPT_PROVIDER", cfg["script"]["provider"])
+    return [first] + [p for p in ("gemini", "groq", "github", "pollinations") if p != first]
+
+
+def _first_working(cfg: dict, label: str, fn):
+    errors = []
+    for provider in _providers(cfg):
+        try:
+            return fn(provider), provider
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{provider}: {exc}")
+            print(f"[{label}] {provider} no disponible: {exc}")
+    raise RuntimeError(f"[{label}] ningún proveedor funcionó. " + " | ".join(errors))
+
+
 def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
     sc = cfg["script"]
-    first = os.getenv("SCRIPT_PROVIDER", sc["provider"])
-    order = [first] + [p for p in ("gemini", "groq", "github", "pollinations") if p != first]
+    min_words = int(sc["target_seconds"] * 2.6 * 0.8)
     prompt = USER_TMPL.format(
         niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
         seconds=sc["target_seconds"], words=int(sc["target_seconds"] * 2.6),
@@ -155,13 +170,84 @@ def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
         winners=_fmt_winners(research["top"]),
         history="\n".join(f"- {h['topic']}" for h in history[-120:]) or "(none yet)",
     )
-    errors = []
-    for provider in order:
+
+    def validate(data: dict) -> str | None:
+        assert data.get("scenes") and all(x.get("text") for x in data["scenes"]), "guion sin escenas"
+        n = sum(len(x["text"].split()) for x in data["scenes"])
+        if n < min_words:
+            return (f"Too short: {n} words. Rewrite the full JSON with at least {min_words + 10} words "
+                    f"of narration (add more scenes and details).")
+        return None
+
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+    data, provider = _first_working(cfg, "script", lambda p: _call(p, cfg, messages, validate))
+    print(f"[script] '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
+    return data
+
+
+# ── Revisión automática de datos ───────────────────────────────────────────
+CHECK_SYSTEM = """You are a strict fact-checker for an educational YouTube Shorts channel.
+You receive a script split in numbered scenes plus its title and thumbnail text.
+Check EVERY factual claim. Flag anything false, misleading, exaggerated, outdated, a common myth,
+or a technically-wrong simplification (e.g. calling a banana plant "grass").
+Do not flag style, opinions, rhetorical questions or harmless hooks that are still true.
+For each problem give a corrected replacement sentence that keeps the same tone, length (+/- 3 words)
+and flow, so it can be dropped into the narration as-is. Return ONLY valid JSON."""
+
+CHECK_USER = """Title: {title}
+Thumbnail text: {thumb}
+
+Scenes:
+{scenes}
+
+Return JSON:
+{{
+  "verdict": "ok" | "fixed",
+  "issues": [{{"scene": <number>, "claim": "...", "problem": "why it is wrong", "fix": "replacement sentence"}}],
+  "title_fix": "corrected title or empty string if the title is fine",
+  "thumbnail_fix": ["corrected thumbnail lines"] or [],
+  "summary": "one sentence for the human reviewer"
+}}"""
+
+
+def fact_check(cfg: dict, script: dict) -> dict:
+    """Revisa el guion con una segunda llamada al LLM y aplica las correcciones.
+
+    Devuelve un informe que se añade al guion (script["fact_check"]).
+    """
+    scenes = "\n".join(f"{i}. {s['text']}" for i, s in enumerate(script["scenes"], 1))
+    messages = [{"role": "system", "content": CHECK_SYSTEM},
+                {"role": "user", "content": CHECK_USER.format(
+                    title=script.get("title", ""), thumb=" / ".join(script.get("thumbnail_text", [])),
+                    scenes=scenes)}]
+
+    def validate(data: dict) -> str | None:
+        assert isinstance(data.get("issues", []), list), "formato de revisión inválido"
+        return None
+
+    try:
+        report, provider = _first_working(cfg, "fact-check",
+                                          lambda p: _call(p, cfg, messages, validate, temperature=0.1))
+    except Exception as exc:  # noqa: BLE001
+        print(f"[fact-check] no se pudo revisar: {exc}")
+        return {"verdict": "unchecked", "issues": [], "summary": f"Revisión automática no disponible: {exc}"}
+
+    applied = []
+    for issue in report.get("issues", []):
         try:
-            data = _call(provider, cfg, prompt)
-            print(f"[script] '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
-            return data
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"{provider}: {exc}")
-            print(f"[script] {provider} no disponible: {exc}")
-    raise RuntimeError("No se pudo generar el guion. " + " | ".join(errors))
+            idx = int(issue.get("scene", 0)) - 1
+        except (TypeError, ValueError):
+            continue
+        fix = (issue.get("fix") or "").strip()
+        if 0 <= idx < len(script["scenes"]) and fix:
+            issue["original"] = script["scenes"][idx]["text"]
+            script["scenes"][idx]["text"] = fix
+            applied.append(issue)
+    if (report.get("title_fix") or "").strip():
+        script["title"] = report["title_fix"].strip()[:100]
+    if report.get("thumbnail_fix"):
+        script["thumbnail_text"] = report["thumbnail_fix"]
+    report["issues"] = applied
+    report["provider"] = provider
+    print(f"[fact-check] {len(applied)} corrección(es) aplicadas vía {provider}: {report.get('summary', '')}")
+    return report

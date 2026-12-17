@@ -1,0 +1,58 @@
+{
+  "analysis": "Top short-form videos succeed by pairing a strong negative or counterintuitive hook with fast-paced visual reveals about everyday nature or science topics. They maintain high engagement by delivering continuous micro-surprises every few seconds without filler words. Titles utilize direct curiosity gaps that immediately challenge common assumptions.",
+  "inspired_by": [
+    "12 Food Facts You Won't Believe Are True",
+    "5 Amazing Science Facts"
+  ],
+  "topic": "Banana tree science trivia",
+  "image_subject": "banana",
+  "title": "You Have Been Wrong About Bananas Your Entire Life",
+  "thumbnail_text": [
+    "BANANAS ARE",
+    "NOT TREES"
+  ],
+  "scenes": [
+    {
+      "text": "Those tall banana plants in the tropics are actually not trees at all.",
+      "visual_query": "banana plant"
+    },
+    {
+      "text": "They are officially classified as giant perennial herbs related to ginger.",
+      "visual_query": "banana pseudostem"
+    },
+    {
+      "text": "In fact, a banana stem contains zero true wood and consists entirely of tightly packed leaf sheaths.",
+      "visual_query": "banana pseudostem"
+    },
+    {
+      "text": "So technically, your favorite yellow fruit grows on the biggest herb on Earth.",
+      "visual_query": "banana plantation"
+    },
+    {
+      "text": "Even stranger, commercial banana plants do not grow from seeds anymore.",
+      "visual_query": "banana"
+    },
+    {
+      "text": "Every single commercially grown Cavendish banana is a direct genetic clone.",
+      "visual_query": "Cavendish banana"
+    },
+    {
+      "text": "Farmers propagate them by cutting and replanting underground stems called corms.",
+      "visual_query": "banana sucker"
+    },
+    {
+      "text": "Would you have guessed that a banana plant is just a giant herb?",
+      "visual_query": "banana bunch"
+    }
+  ],
+  "description": "Did you know that bananas do not grow on trees? Discover the surprising botanical truth behind your favorite fruit.",
+  "hashtags": [
+    "#shorts",
+    "#science",
+    "#nature",
+    "#facts"
+  ],
+  "pinned_comment": "What other fruit surprised you with its actual plant family?",
+  "fact_check_notes": "Banana plants are scientifically giant herbs, not trees, because they lack woody tissue. Cavendish bananas are propagated through clones via corms. These are standard botanical facts. Corrección manual: la escena 4 decía que el banano es una 'brizna de hierba' (falso: no es una gramínea); ahora dice que es la hierba más grande del mundo (planta herbácea gigante).",
+  "_research": null
+}

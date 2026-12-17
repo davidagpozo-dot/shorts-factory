@@ -23,6 +23,18 @@ def load_cfg() -> dict:
         return tomllib.load(f)
 
 
+def _fact_check_md(fc: dict | None) -> str:
+    if not fc:
+        return "**🔎 Revisión automática:** no realizada."
+    if fc.get("verdict") == "unchecked":
+        return f"**🔎 Revisión automática:** ⚠️ {fc.get('summary', 'no disponible')} — revisa tú los datos con más cuidado."
+    if not fc.get("issues"):
+        return f"**🔎 Revisión automática:** ✅ sin errores detectados. {fc.get('summary', '')}"
+    rows = "\n".join(f"- Escena {i.get('scene')}: ~~{i.get('original', i.get('claim', ''))}~~ → **{i.get('fix')}**  \n"
+                     f"  _Motivo: {i.get('problem', '')}_" for i in fc["issues"])
+    return f"**🔎 Revisión automática:** 🛠️ {len(fc['issues'])} corrección(es) aplicadas ya en el vídeo. {fc.get('summary', '')}\n{rows}"
+
+
 def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[str], total: float,
                    signature: str = "") -> None:
     tags = " ".join(script.get("hashtags", []))
@@ -59,6 +71,8 @@ def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[st
 - [ ] Comprobar los datos (notas abajo)
 - [ ] Ver el vídeo entero: clips adecuados y subtítulos correctos
 - [ ] Al subir: marcar "Contenido alterado o sintético" si YouTube lo pide (voz IA)
+
+{_fact_check_md(script.get('fact_check'))}
 
 **Notas de verificación del guionista IA:** {script.get('fact_check_notes','')}
 
@@ -113,6 +127,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--date", default=date.today().isoformat())
+    ap.add_argument("--script", help="rehacer un vídeo a partir de un guion JSON corregido (salta la investigación)")
+    ap.add_argument("--no-check", action="store_true", help="no hacer la revisión automática de datos")
     args = ap.parse_args()
 
     cfg = load_cfg()
@@ -124,11 +140,18 @@ def main() -> None:
     if args.offline:
         research, script, voice, words, durs = offline_fixtures(cfg, work)
     else:
-        from .research import find_winners
-        from .script import write_script
+        from .script import fact_check, write_script
         from .voice import narrate
-        research = find_winners(cfg)
-        script = write_script(cfg, research, history)
+        if args.script:
+            script = json.loads(Path(args.script).read_text(encoding="utf-8"))
+            research = script.pop("_research", None) or {"source": "guion corregido", "analyzed": 0, "top": []}
+            print(f"[script] rehaciendo con guion corregido: '{script['title']}'")
+        else:
+            from .research import find_winners
+            research = find_winners(cfg)
+            script = write_script(cfg, research, history)
+        if not args.no_check:
+            script["fact_check"] = fact_check(cfg, script)
         voice, words, durs = narrate(script["scenes"], work, cfg)
     (out_dir / "research.json").write_text(json.dumps(research, indent=2, ensure_ascii=False))
     (out_dir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
@@ -157,7 +180,7 @@ def main() -> None:
     make_thumbnail(frame_from_video(clips[0], work / "thumb_bg.png"), lines, out_dir / "thumbnail.jpg")
     print(f"[thumbnail] {' / '.join(lines)}")
 
-    if not args.offline:
+    if not args.offline and not args.script:
         history.append({"date": args.date, "topic": script.get("topic", ""), "title": script["title"]})
         HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
     print(f"✅ Listo: {out_dir}/short.mp4, thumbnail.jpg y metadata.md")

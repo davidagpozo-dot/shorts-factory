@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 6 * * *"   # todos los días a las 06:17 UTC (07:17 en España en invierno)
   workflow_dispatch:        # botón "Run workflow" para lanzarlo a mano
+    inputs:
+      script_file:
+        description: "Rehacer un vídeo con un guion corregido (ej: redo/2026-12-17.json). Vacío = vídeo nuevo"
+        required: false
+        default: ""
 
 permissions:
   contents: write   # crear la Release con el vídeo y guardar el historial de temas
@@ -35,7 +40,8 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: python -m factory.main --date "$(date -u +%F)"
+          SCRIPT_FILE: ${{ inputs.script_file }}
+        run: python -m factory.main --date "$(date -u +%F)" ${SCRIPT_FILE:+--script "$SCRIPT_FILE"}
 
       - name: Publicar como Release (descarga fácil desde el móvil)
         env:

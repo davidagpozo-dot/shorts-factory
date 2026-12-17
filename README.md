@@ -50,6 +50,15 @@ SCRIPT_PROVIDER=gemini python -m factory.main
 ```
 Resultado en `output/AAAA-MM-DD/`: `short.mp4`, `metadata.md`, `script.json`, `research.json`.
 
+## Revisión automática y cómo rehacer un vídeo
+
+Cada guion pasa por una **segunda revisión de la IA** que busca datos falsos, mitos o exageraciones y los corrige antes de grabar la voz. En `metadata.md` verás qué cambió y por qué. No es infalible: sigue revisándolo tú.
+
+Si aun así encuentras un error:
+1. Copia el `script.json` de la Release a `redo/AAAA-MM-DD.json` y corrige la frase (o pídeselo a Claude).
+2. *Actions → Daily Short → Run workflow* y en **script_file** escribe `redo/AAAA-MM-DD.json`.
+3. Se monta de nuevo con voz, imágenes y miniatura, sin repetir la investigación.
+
 ## Antes de publicar (importante)
 - **Verifica los datos**: la IA a veces se equivoca. `metadata.md` incluye las notas de verificación.
 - YouTube exige marcar **contenido alterado o sintético** cuando es realista; con voz IA y clips de stock normalmente no hace falta, pero revísalo al subir.
