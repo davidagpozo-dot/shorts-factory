@@ -61,15 +61,17 @@ W, H = 2560, 1440
 ban = gradient(W, H)
 safe = lambda x, y: not (W / 2 - 900 < x < W / 2 + 900 and H / 2 - 300 < y < H / 2 + 300)  # noqa: E731
 sprinkle(ban, 160, safe)
-f = font(190)
+# Todo el texto cabe holgado en la zona segura (1546x423 centrada): bloque de ~300 px de alto
+CY = H / 2
+f = font(150)
 d = ImageDraw.Draw(ban)
 w1, w2 = d.textlength("YISI ", font=f), d.textlength("KNOWS", font=f)
 x0 = W / 2 - (w1 + w2) / 2
-glow_text(ban, (x0, H / 2 - 40), "YISI ", f, WHITE, stroke=8, glow=(160, 120, 255), anchor="lm")
-glow_text(ban, (x0 + w1, H / 2 - 40), "KNOWS", f, YELLOW, stroke=8, anchor="lm")
+glow_text(ban, (x0, CY - 70), "YISI ", f, WHITE, stroke=7, glow=(160, 120, 255), anchor="lm")
+glow_text(ban, (x0 + w1, CY - 70), "KNOWS", f, YELLOW, stroke=7, anchor="lm")
 d = ImageDraw.Draw(ban)
-d.text((W / 2, H / 2 + 120), "ONE MIND-BLOWING FACT A DAY", font=font(62), fill=WHITE, anchor="mm")
-d.rounded_rectangle((W / 2 - 230, H / 2 + 175, W / 2 + 230, H / 2 + 245), radius=35, fill=YELLOW)
-d.text((W / 2, H / 2 + 211), "NEW SHORT DAILY", font=font(40), fill=C0, anchor="mm")
+d.text((W / 2, CY + 45), "ONE MIND-BLOWING FACT A DAY", font=font(50), fill=WHITE, anchor="mm")
+d.rounded_rectangle((W / 2 - 190, CY + 92, W / 2 + 190, CY + 148), radius=28, fill=YELLOW)
+d.text((W / 2, CY + 120), "NEW SHORT DAILY", font=font(33), fill=C0, anchor="mm")
 ban.save(OUT / "banner-2560x1440.png")
 print("ok")
