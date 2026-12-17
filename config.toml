@@ -1,5 +1,8 @@
 # ── Shorts Factory: configuración ──────────────────────────────
 [channel]
+name = "Yisi Knows"
+handle = "@yisiknows"
+signature = "🧠 Follow @yisiknows for a new mind-blowing fact every day!"
 niche = "curiosities, mind-blowing facts, history, science and nature trivia"
 language = "en"
 # Público al que va dirigido (le da contexto al guionista IA)

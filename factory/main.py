@@ -23,7 +23,8 @@ def load_cfg() -> dict:
         return tomllib.load(f)
 
 
-def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[str], total: float) -> None:
+def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[str], total: float,
+                   signature: str = "") -> None:
     tags = " ".join(script.get("hashtags", []))
     commons = [c for c in credits if "Wikimedia" in c]
     attribution = ("\n\nImages: " + " | ".join(dict.fromkeys(commons))) if commons else ""
@@ -44,6 +45,8 @@ def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[st
 **Descripción:**
 ```
 {script.get('description','')}
+
+{signature}
 
 {tags}{attribution}
 ```
@@ -148,7 +151,7 @@ def main() -> None:
 
     total = sum(durs)
     edit.assemble(clips, voice, words, total, work, out_dir / "short.mp4", cfg)
-    write_metadata(out_dir, script, research, credits, total)
+    write_metadata(out_dir, script, research, credits, total, cfg["channel"].get("signature", ""))
     from .thumbnail import frame_from_video, make_thumbnail
     lines = [str(x).upper() for x in script.get("thumbnail_text") or []][:4] or script["title"].upper().split(" ", 2)
     make_thumbnail(frame_from_video(clips[0], work / "thumb_bg.png"), lines, out_dir / "thumbnail.jpg")
