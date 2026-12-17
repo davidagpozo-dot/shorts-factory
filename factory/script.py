@@ -60,6 +60,7 @@ Return JSON with exactly this shape:
   "topic": "short topic label",
   "image_subject": "main subject, 1-3 words",
   "title": "YouTube title, max 70 chars, curiosity driven",
+  "thumbnail_text": ["2-3 SHORT UPPERCASE LINES, max 14 chars each", "the last line is the punchline"],
   "scenes": [{{"text": "narration", "visual_query": "stock footage search"}}],
   "description": "2-3 sentence YouTube description",
   "hashtags": ["#shorts", "..."],

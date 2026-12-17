@@ -149,11 +149,15 @@ def main() -> None:
     total = sum(durs)
     edit.assemble(clips, voice, words, total, work, out_dir / "short.mp4", cfg)
     write_metadata(out_dir, script, research, credits, total)
+    from .thumbnail import frame_from_video, make_thumbnail
+    lines = [str(x).upper() for x in script.get("thumbnail_text") or []][:4] or script["title"].upper().split(" ", 2)
+    make_thumbnail(frame_from_video(clips[0], work / "thumb_bg.png"), lines, out_dir / "thumbnail.jpg")
+    print(f"[thumbnail] {' / '.join(lines)}")
 
     if not args.offline:
         history.append({"date": args.date, "topic": script.get("topic", ""), "title": script["title"]})
         HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
-    print(f"✅ Listo: {out_dir}/short.mp4 y {out_dir}/metadata.md")
+    print(f"✅ Listo: {out_dir}/short.mp4, thumbnail.jpg y metadata.md")
 
 
 if __name__ == "__main__":

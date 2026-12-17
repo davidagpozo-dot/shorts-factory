@@ -7,7 +7,7 @@ Cada día, una GitHub Action:
 3. **Genera la voz** en off (Microsoft Edge TTS, gratis).
 4. **Busca imágenes**: clips de vídeo verticales de Pexels (gratis, sin atribución obligatoria).
 5. **Monta el vídeo** 1080×1920 con ffmpeg: clips, subtítulos animados palabra a palabra, voz y música opcional.
-6. **Te lo entrega** como una *Release* de GitHub con el `MP4` + título, descripción, hashtags, comentario fijado y checklist de revisión.
+6. **Te lo entrega** como una *Release* de GitHub con el `MP4`, una **miniatura** vertical + título, descripción, hashtags, comentario fijado y checklist de revisión.
 
 Tú solo lo revisas y lo subes a YouTube (≈2 min al día).
 
