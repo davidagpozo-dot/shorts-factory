@@ -71,7 +71,7 @@ def _prepare_photo(src: Path, dst: Path, W: int, H: int) -> Path:
         canvas = bg
     else:
         canvas = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(40))).enhance(0.55)
-        box_h = int(H2 * 0.62)  # la foto ocupa el 62% central de alto (recorta poco los lados)
+        box_h = int(H2 * 0.78)  # la foto ocupa el 78% central de alto (recorta poco los lados)
         s = max(W2 / img.width, box_h / img.height)
         fg = img.resize((int(img.width * s), int(img.height * s)), Image.LANCZOS)
         fg = fg.crop(((fg.width - W2) // 2 if fg.width > W2 else 0, 0,
