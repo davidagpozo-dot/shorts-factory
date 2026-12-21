@@ -44,4 +44,6 @@ height = 1920
 fps = 30
 music_volume = 0.12    # si pones MP3 libres de derechos en /music se usa uno al azar
 font = "DejaVu Sans"
-caption_words = 3      # palabras por bloque de subtítulo
+caption_words = 3
+parallax = true                    # efecto 2.5D: el sujeto se separa del fondo (IA rembg)
+parallax_model = "isnet-general-use"      # palabras por bloque de subtítulo

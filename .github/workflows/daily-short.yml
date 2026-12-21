@@ -19,7 +19,7 @@ concurrency: daily-short
 jobs:
   make-short:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +39,14 @@ jobs:
           exit 1
 
       - run: pip install -r requirements.txt
+
+      - name: Caché del modelo de IA del parallax
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.u2net
+            ~/.rembg
+          key: rembg-isnet-general-use-v1
 
       - name: Generar el Short de hoy
         env:

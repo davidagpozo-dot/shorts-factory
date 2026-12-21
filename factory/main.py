@@ -185,7 +185,7 @@ def main() -> None:
         clip_len = d + (edit.TRANS_DUR if i < last else 0)  # solapamiento para la transición
         clips.append(edit.render_scene(vis, clip_len, work / f"scene_{i:02d}.mp4", cfg, idx=i + len(args.date),
                                        punches=plan["punches"][i]))
-        print(f"[visuals] escena {i+1}: {vis['type']} · '{scene.get('visual_query','')}'"
+        print(f"[visuals] escena {i+1}: {vis.get('fx') or vis['type']} · '{scene.get('visual_query','')}'"
               f"{' · golpes ' + str(len(plan['punches'][i])) if plan['punches'][i] else ''}")
 
     total = sum(durs)

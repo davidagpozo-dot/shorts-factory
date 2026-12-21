@@ -109,6 +109,16 @@ def render_scene(visual: dict, dur: float, out: Path, cfg: dict, idx: int = 0,
         _run(["-stream_loop", "-1", "-i", str(visual["path"]), "-frames:v", str(frames), "-vf", vf, "-an", *ENC, str(out)])
     elif visual["type"] == "photo":
         canvas = _prepare_photo(Path(visual["path"]), out.with_suffix(".canvas.jpg"), W, H)
+        if cfg["video"].get("parallax", True):
+            try:
+                from .parallax import make_layers, render_parallax
+                layers = make_layers(canvas, cfg["video"].get("parallax_model", "isnet-general-use"))
+                if layers is not None:
+                    render_parallax(layers, frames, fps, out, W, H, punches, variant=idx)
+                    visual["fx"] = "parallax"
+                    return out
+            except Exception as exc:  # noqa: BLE001
+                print(f"[parallax] escena {idx}: no disponible ({exc}); uso movimiento normal")
         motion = motion or MOTIONS[idx % len(MOTIONS)]
         z, x, y = _motion_exprs(motion, frames, fps, punches or [])
         vf = f"zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={W}x{H}:fps={fps},setsar=1,{grade}"
