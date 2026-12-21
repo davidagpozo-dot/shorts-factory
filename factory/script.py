@@ -109,6 +109,7 @@ def _call(provider: str, cfg: dict, messages: list[dict], validate=None, tempera
     }
     backups = list(sc.get(f"{provider}_backup_models", []))
     last = None
+    fallback = None  # respuesta válida pero mejorable (p. ej. algo corta): mejor eso que nada
     for attempt in range(6):
         try:
             resp = requests.post(url, json=body, timeout=180, headers=headers, allow_redirects=True)
@@ -121,6 +122,8 @@ def _call(provider: str, cfg: dict, messages: list[dict], validate=None, tempera
             content = resp.json()["choices"][0]["message"].get("content") or ""
             data = _extract_json(content)
             fix = validate(data) if validate else None
+            if fix:
+                fallback = data
             if fix and attempt < 4:
                 print(f"[script] corrección pedida al modelo: {fix[:120]}")
                 body["messages"] = list(messages) + [{"role": "assistant", "content": content},
@@ -144,6 +147,9 @@ def _call(provider: str, cfg: dict, messages: list[dict], validate=None, tempera
             time.sleep(50 if resp.status_code in (402, 429) else 15 * (attempt + 1) if resp.status_code >= 500 else 3)
             if attempt >= 2 and resp.status_code < 500 and resp.status_code not in (402, 429):
                 break
+    if fallback is not None:
+        print("[script] uso la última respuesta válida aunque no cumplía todo (el proveedor dejó de responder)")
+        return fallback
     raise RuntimeError(str(last))
 
 
