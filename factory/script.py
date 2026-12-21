@@ -196,7 +196,8 @@ def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
 
 # ── Revisión automática de datos ───────────────────────────────────────────
 CHECK_SYSTEM = """You are a strict fact-checker for an educational YouTube Shorts channel.
-You receive a script split in numbered scenes plus its title and thumbnail text.
+You receive a script split in numbered scenes plus its title, thumbnail text and description.
+The title, thumbnail and description must not claim more than the corrected script does.
 Check EVERY factual claim. Flag anything false, misleading, exaggerated, outdated, a common myth,
 or a technically-wrong simplification (e.g. calling a banana plant "grass").
 Do not flag style, opinions, rhetorical questions or harmless hooks that are still true.
@@ -205,6 +206,7 @@ and flow, so it can be dropped into the narration as-is. Return ONLY valid JSON.
 
 CHECK_USER = """Title: {title}
 Thumbnail text: {thumb}
+Description: {description}
 
 Scenes:
 {scenes}
@@ -215,6 +217,7 @@ Return JSON:
   "issues": [{{"scene": <number>, "claim": "...", "problem": "why it is wrong", "fix": "replacement sentence"}}],
   "title_fix": "corrected title or empty string if the title is fine",
   "thumbnail_fix": ["corrected thumbnail lines"] or [],
+  "description_fix": "corrected description or empty string if it is fine",
   "summary": "one sentence for the human reviewer"
 }}"""
 
@@ -227,7 +230,7 @@ def fact_check(cfg: dict, script: dict) -> dict:
     scenes = "\n".join(f"{i}. {s['text']}" for i, s in enumerate(script["scenes"], 1))
     messages = [{"role": "system", "content": CHECK_SYSTEM},
                 {"role": "user", "content": CHECK_USER.format(
-                    title=script.get("title", ""), thumb=" / ".join(script.get("thumbnail_text", [])),
+                    title=script.get("title", ""), description=script.get("description", ""), thumb=" / ".join(script.get("thumbnail_text", [])),
                     scenes=scenes)}]
 
     def validate(data: dict) -> str | None:
@@ -254,6 +257,8 @@ def fact_check(cfg: dict, script: dict) -> dict:
             applied.append(issue)
     if (report.get("title_fix") or "").strip():
         script["title"] = report["title_fix"].strip()[:100]
+    if (report.get("description_fix") or "").strip():
+        script["description"] = report["description_fix"].strip()
     if report.get("thumbnail_fix"):
         script["thumbnail_text"] = report["thumbnail_fix"]
     report["issues"] = applied

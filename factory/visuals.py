@@ -72,7 +72,10 @@ def _commons_photo(q: str, used: set) -> dict | None:
                 or not lic.lower().startswith(OK_LICENSES)
                 or any(b in title.lower() for b in BAD_WORDS)):
             continue
-        artist = re.sub(r"<[^>]+>", "", html.unescape(meta.get("Artist", {}).get("value", "Unknown"))).strip()
+        artist = re.sub(r"<[^>]+>", "", html.unescape(meta.get("Artist", {}).get("value", "Unknown")))
+        # sin emails ni webs de terceros en la descripción pública
+        artist = re.sub(r"\(?\S+@\S+\)?|\(?(https?://|www\.)\S+\)?", "", artist)
+        artist = re.sub(r"\s{2,}", " ", artist).strip(" .,-") or "Unknown"
         ratio = info["height"] / info["width"]  # preferimos imágenes más verticales
         good.append((pg.get("index", 99) - 8 * min(ratio, 1.5), pg, info, lic, artist))
     if not good:
