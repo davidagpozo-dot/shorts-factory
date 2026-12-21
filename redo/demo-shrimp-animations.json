@@ -1,0 +1,82 @@
+{
+  "analysis": "Top nature and science Shorts succeed by spotlighting extreme, counter-intuitive physical traits in surprising animals. Viewers engage heavily when facts challenge common sense—such as small creatures possessing massive physical force. Fast-paced storytelling paired with clear technical explanations keeps watch time high.",
+  "inspired_by": [
+    "Platypus, Unique Animal Facts: The Most Unique Mammals Species In The World!",
+    "Interesting Animal Facts: We Bet You Didn’t Know! | Animal Facts for Kids",
+    "5 Amazing Science Facts"
+  ],
+  "topic": "Pistol Shrimp Shockwave Superpower",
+  "image_subject": "Alpheidae",
+  "title": "The Tiny Shrimp Hotter Than The Sun?",
+  "scenes": [
+    {
+      "text": "This tiny sea creature produces temperatures nearly as hot as the sun.",
+      "visual_query": "Alpheidae",
+      "emphasis": "sun",
+      "stat": ""
+    },
+    {
+      "text": "The pistol shrimp uses an extraordinary specialized claw to hunt underwater prey in darkness.",
+      "visual_query": "Alpheidae",
+      "emphasis": "claw",
+      "stat": ""
+    },
+    {
+      "text": "When its large snapper claw slams shut, it shoots out a fast water jet.",
+      "visual_query": "Alpheidae",
+      "emphasis": "jet",
+      "stat": ""
+    },
+    {
+      "text": "This sudden movement generates a low pressure bubble that rapidly expands in the water.",
+      "visual_query": "cavitation",
+      "emphasis": "bubble",
+      "stat": ""
+    },
+    {
+      "text": "As the cavitation bubble collapses, temperatures briefly reach over eight thousand degrees Fahrenheit.",
+      "visual_query": "Sun",
+      "emphasis": "eight",
+      "stat": "8,000°F"
+    },
+    {
+      "text": "This intense heat creates a tiny, invisible flash of light called sonoluminescence inside water.",
+      "visual_query": "luminescence",
+      "emphasis": "light",
+      "stat": ""
+    },
+    {
+      "text": "The collapsing bubble generates a loud shockwave that instantly knocks out passing sea life.",
+      "visual_query": "fish",
+      "emphasis": "shockwave",
+      "stat": ""
+    },
+    {
+      "text": "Massive colonies of pistol shrimp produce enough background noise to disrupt submarine sonar radars.",
+      "visual_query": "submarine",
+      "emphasis": "sonar",
+      "stat": "SONAR JAMMED"
+    },
+    {
+      "text": "What other obscure animal do you think holds a deadly secret inside its body?",
+      "visual_query": "ocean",
+      "emphasis": "secret",
+      "stat": ""
+    }
+  ],
+  "description": "Discover the unbelievable power of the pistol shrimp. Learn how a tiny claw snap creates heat near the temperature of the sun and generates underwater shockwaves.",
+  "hashtags": [
+    "#shorts",
+    "#animalfacts",
+    "#nature",
+    "#science",
+    "#trivia"
+  ],
+  "pinned_comment": "Which animal weapon surprised you the most?",
+  "fact_check_notes": "Pistol shrimp (family Alpheidae) snap their large claw to produce cavitation bubbles. The collapse of these bubbles creates brief temperatures exceeding 4,700 Kelvin (over 8,000°F), emits light via sonoluminescence, produces sounds over 200 dB, and creates acoustic interference known to affect naval sonar.",
+  "thumbnail_text": [
+    "THIS SHRIMP IS",
+    "HOTTER THAN",
+    "THE SUN?"
+  ]
+}

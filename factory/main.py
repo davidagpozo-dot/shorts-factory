@@ -100,10 +100,12 @@ def offline_fixtures(cfg: dict, work: Path):
     research = {"source": "offline", "analyzed": 0, "top": []}
     script = {
         "topic": "octopus hearts", "title": "Octopuses Have THREE Hearts (and blue blood)",
-        "scenes": [{"text": t, "visual_query": "octopus"} for t in [
+        "thumbnail_text": ["OCTOPUSES HAVE", "3 HEARTS"],
+        "scenes": [{"text": t, "visual_query": "octopus", "emphasis": e, "stat": st} for t, e, st in zip([
             "An octopus has three hearts.", "Two pump blood to the gills.",
             "The third pumps it to the rest of the body.", "And their blood is blue, not red.",
-            "Would you rather have three hearts or blue blood?"]],
+            "Would you rather have three hearts or blue blood?"],
+            ["three", "gills", "body", "blue", "three"], ["", "2 HEARTS", "", "BLUE BLOOD", ""])],
         "description": "Test video", "hashtags": ["#shorts", "#facts"], "pinned_comment": "?",
         "analysis": "offline", "inspired_by": [], "fact_check_notes": "offline",
     }
@@ -121,6 +123,15 @@ def offline_fixtures(cfg: dict, work: Path):
     voice = work / "voice.m4a"
     concat_audio(parts, 0.0, voice)
     return research, script, voice, words, durs
+
+
+def _offline_visual(i: int) -> dict:
+    """En modo offline usa fotos de OFFLINE_IMAGES (si existe) para probar el montaje."""
+    import os
+    imgs = sorted(Path(os.getenv("OFFLINE_IMAGES", "/nonexistent")).glob("*.[jp][pn]g"))
+    if imgs:
+        return {"type": "photo", "path": imgs[i % len(imgs)], "credit": ""}
+    return {"type": "none", "path": None, "credit": ""}
 
 
 def main() -> None:
@@ -159,21 +170,27 @@ def main() -> None:
     from .visuals import fetch_visual
     used, visuals, credits, clips = set(), [], [], []
     for i, (scene, d) in enumerate(zip(script["scenes"], durs)):
-        vis = {"type": "none", "path": None, "credit": ""} if args.offline else \
+        vis = _offline_visual(i) if args.offline else \
             fetch_visual(scene.get("visual_query", ""), d, work, i, used,
                          subject=script.get("image_subject") or script.get("topic", ""))
         visuals.append(vis)
         credits.append(vis["credit"])
-    # mejor repetir una imagen del tema (con otro zoom) que dejar un fondo vacío
+    # mejor repetir una imagen del tema (con otro movimiento) que dejar un fondo vacío
     found = [v for v in visuals if v["type"] != "none"]
+    plan = edit.plan_effects(script["scenes"], words, durs)
+    last = len(durs) - 1
     for i, (scene, d, vis) in enumerate(zip(script["scenes"], durs, visuals)):
         if vis["type"] == "none" and found:
             vis = found[i % len(found)]
-        clips.append(edit.render_scene(vis, d, work / f"scene_{i:02d}.mp4", cfg))
-        print(f"[visuals] escena {i+1}: {vis['type']} · '{scene.get('visual_query','')}'")
+        clip_len = d + (edit.TRANS_DUR if i < last else 0)  # solapamiento para la transición
+        clips.append(edit.render_scene(vis, clip_len, work / f"scene_{i:02d}.mp4", cfg, idx=i + len(args.date),
+                                       punches=plan["punches"][i]))
+        print(f"[visuals] escena {i+1}: {vis['type']} · '{scene.get('visual_query','')}'"
+              f"{' · golpes ' + str(len(plan['punches'][i])) if plan['punches'][i] else ''}")
 
     total = sum(durs)
-    edit.assemble(clips, voice, words, total, work, out_dir / "short.mp4", cfg)
+    hook = [str(x) for x in script.get("thumbnail_text") or []]
+    edit.assemble(clips, voice, words, durs, work, out_dir / "short.mp4", cfg, plan=plan, hook=hook, seed=args.date)
     write_metadata(out_dir, script, research, credits, total, cfg["channel"].get("signature", ""))
     from .thumbnail import frame_from_video, make_thumbnail
     lines = [str(x).upper() for x in script.get("thumbnail_text") or []][:4] or script["title"].upper().split(" ", 2)

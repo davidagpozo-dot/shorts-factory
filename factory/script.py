@@ -33,6 +33,9 @@ Hard rules:
 - visual_query: 1-3 words naming the concrete SUBJECT to show, as it would be titled on
   Wikipedia/Wikimedia Commons (e.g. "sea otter", "Great Pyramid of Giza", "Saturn", "honey bee").
   No adjectives or camera words (never "cute", "close up", "aerial view", "many").
+- emphasis: the 1 most important word of each scene's text (copied exactly), it gets a zoom punch.
+- stat: optional big on-screen text for scenes with a striking number or keyword, max 12 chars,
+  written with digits (e.g. "8,000°F", "1,000 OTTERS", "200 dB"). Use "" for most scenes (2-3 per video max).
 - image_subject: the main subject of the whole video in 1-3 words (e.g. "sea otter").
 - LENGTH MATTERS: the narration must reach the requested word count.
 Return ONLY valid JSON."""
@@ -61,7 +64,7 @@ Return JSON with exactly this shape:
   "image_subject": "main subject, 1-3 words",
   "title": "YouTube title, max 70 chars, curiosity driven",
   "thumbnail_text": ["2-3 SHORT UPPERCASE LINES, max 14 chars each", "the last line is the punchline"],
-  "scenes": [{{"text": "narration", "visual_query": "stock footage search"}}],
+  "scenes": [{{"text": "narration", "visual_query": "subject to show", "emphasis": "word", "stat": ""}}],
   "description": "2-3 sentence YouTube description",
   "hashtags": ["#shorts", "..."],
   "pinned_comment": "a question to spark comments",
