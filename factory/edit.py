@@ -149,17 +149,28 @@ def _ts(t: float) -> str:
 
 
 def _choice_events(choices: list[dict], W: int, H: int) -> list[str]:
-    """Tarjetas A/B, cuenta atrás 3-2-1 en la pausa y revelación (verde = correcta)."""
+    """Tarjetas A/B en una fila arriba (sin tapar al animal), cuenta atrás en la pausa y revelación (verde = correcta)."""
     out = []
-    bw, bh, x0 = 900, 150, (W - 900) // 2
-    tops = {"a": int(H * 0.20), "b": int(H * 0.20) + bh + 35}
+    gap, bh, top = 30, 170, int(H * 0.125)
+    bw = (W - 60 * 2 - gap) // 2
+    lefts = {"a": 60, "b": 60 + bw + gap}
     blue, green, grey = "&H8A3A1E&", "&H3C9E1F&", "&H303030&"  # BGR
 
+    def fit(text: str) -> str:
+        """Parte en dos líneas equilibradas y ajusta el tamaño para que quepa en la tarjeta."""
+        ws = text.split()
+        cuts = [(" ".join(ws[:k]), " ".join(ws[k:])) for k in range(1, len(ws))]
+        # "A: HIDE" no se parte: la letra nunca se queda sola en su línea
+        cuts = [c for c in cuts if len(c[0]) > 2]
+        lines = min(cuts, key=lambda c: max(map(len, c))) if cuts and len(text) > 9 else (text,)
+        size = min(72, int((bw - 40) / (0.66 * max(map(len, lines)))))
+        return f"{{\\fs{size}}}" + "\\N".join(lines)
+
     def card(k: str, text: str, t0: float, t1: float, color: str, alpha: str, anim: str) -> None:
-        y = tops[k]
-        out.append(f"Dialogue: 1,{_ts(t0)},{_ts(t1)},Box,,0,0,0,,{{\\pos({x0},{y})\\1c{color}\\1a{alpha}{anim}\\p1}}"
+        x = lefts[k]
+        out.append(f"Dialogue: 1,{_ts(t0)},{_ts(t1)},Box,,0,0,0,,{{\\pos({x},{top})\\1c{color}\\1a{alpha}{anim}\\p1}}"
                    f"m 0 0 l {bw} 0 {bw} {bh} 0 {bh}{{\\p0}}")
-        out.append(f"Dialogue: 2,{_ts(t0)},{_ts(t1)},Card,,0,0,0,,{{\\pos({W // 2},{y + bh // 2}){anim}}}{text}")
+        out.append(f"Dialogue: 2,{_ts(t0)},{_ts(t1)},Card,,0,0,0,,{{\\pos({x + bw // 2},{top + bh // 2}){anim}}}{fit(text)}")
 
     for n, c in enumerate(choices, 1):
         for k in ("a", "b"):
@@ -169,7 +180,7 @@ def _choice_events(choices: list[dict], W: int, H: int) -> list[str]:
             card(k, ("✓ " if ok else "✗ ") + c[k].upper(), c["end"], c["reveal_end"],
                  green if ok else grey, "&H10&" if ok else "&H50&", "\\fad(0,200)")
         out.append(f"Dialogue: 2,{_ts(c['start'])},{_ts(c['end'])},Card,,0,0,0,,"
-                   f"{{\\pos({W // 2},{tops['a'] - 70})\\c&H00E5FF&}}CHOICE {n} OF {len(choices)}")
+                   f"{{\\pos({W // 2},{top - 55})\\fs62\\c&H00E5FF&}}CHOICE {n} OF {len(choices)}")
         if c["pause"] > 0:
             step = c["pause"] / 3
             for j, num in enumerate("321"):
