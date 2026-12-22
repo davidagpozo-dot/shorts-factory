@@ -125,6 +125,14 @@ def offline_fixtures(cfg: dict, work: Path):
     return research, script, voice, words, durs
 
 
+def add_outro(script: dict, cfg: dict) -> None:
+    """Cierre fijo del canal: voz pidiendo que te sigan + imagen de outro (sin duplicarlo al rehacer un vídeo)."""
+    o = cfg.get("outro", {})
+    if o.get("enabled") and not any(s.get("outro") for s in script["scenes"]):
+        script["scenes"].append({"text": o["text"], "emphasis": o.get("emphasis", ""), "visual_query": "outro",
+                                 "outro": True})
+
+
 def _offline_visual(i: int) -> dict:
     """En modo offline usa fotos de OFFLINE_IMAGES (si existe) para probar el montaje."""
     import os
@@ -169,6 +177,7 @@ def main() -> None:
                 cfg["script"]["format"] = "facts"
                 script = write_script(cfg, research, history)
                 script["fact_check"] = fact_check(cfg, script)
+        add_outro(script, cfg)
         voice, words, durs = narrate(script["scenes"], work, cfg)
     (out_dir / "research.json").write_text(json.dumps(research, indent=2, ensure_ascii=False))
     (out_dir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
@@ -176,6 +185,11 @@ def main() -> None:
     from .visuals import fetch_visual
     used, visuals, credits, clips = set(), [], [], []
     for i, (scene, d) in enumerate(zip(script["scenes"], durs)):
+        outro_img = Path(cfg.get("outro", {}).get("image", ""))
+        if scene.get("outro") and outro_img.is_file():
+            visuals.append({"type": "photo", "path": outro_img, "credit": "", "flat": True})
+            credits.append("")
+            continue
         vis = _offline_visual(i) if args.offline else \
             fetch_visual(scene.get("visual_query", ""), d, work, i, used,
                          subject=script.get("image_subject") or script.get("topic", ""),
@@ -183,13 +197,13 @@ def main() -> None:
         visuals.append(vis)
         credits.append(vis["credit"])
     # mejor repetir una imagen del tema (con otro movimiento) que dejar un fondo vacío
-    found = [v for v in visuals if v["type"] != "none"]
+    found = [v for v in visuals if v["type"] != "none" and not v.get("flat")]
     plan = edit.plan_effects(script["scenes"], words, durs)
     last = len(durs) - 1
     for i, (scene, d, vis) in enumerate(zip(script["scenes"], durs, visuals)):
         if vis["type"] == "none" and found:
             # la imagen de la escena más cercana: en una historia es la que mejor encaja
-            vis = visuals[min((j for j, v in enumerate(visuals) if v["type"] != "none"), key=lambda j: abs(j - i))]
+            vis = visuals[min((j for j, v in enumerate(visuals) if v in found), key=lambda j: abs(j - i))]
         clip_len = d + (edit.TRANS_DUR if i < last else 0)  # solapamiento para la transición
         clips.append(edit.render_scene(vis, clip_len, work / f"scene_{i:02d}.mp4", cfg, idx=i + len(args.date),
                                        punches=plan["punches"][i]))

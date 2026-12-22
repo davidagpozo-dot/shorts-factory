@@ -118,7 +118,9 @@ def render_scene(visual: dict, dur: float, out: Path, cfg: dict, idx: int = 0,
         _run(["-stream_loop", "-1", "-i", str(visual["path"]), "-frames:v", str(frames), "-vf", vf, "-an", *ENC, str(out)])
     elif visual["type"] == "photo":
         canvas = _prepare_photo(Path(visual["path"]), out.with_suffix(".canvas.jpg"), W, H)
-        if cfg["video"].get("parallax", True):
+        if visual.get("flat"):  # diseño gráfico (outro): solo un zoom suave, sin separar capas
+            motion = "zoom_in"
+        elif cfg["video"].get("parallax", True):
             try:
                 from .parallax import make_layers, render_parallax
                 layers = make_layers(canvas, cfg["video"].get("parallax_model", "isnet-general-use"))

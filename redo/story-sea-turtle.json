@@ -49,8 +49,9 @@
       "emphasis": "siblings",
       "visual_query": "sea turtle",
       "visual_queries": [
-        "sea turtle hatchlings emerging nest",
-        "olive ridley hatchlings"
+        "turtle hatchlings",
+        "sea turtle hatchlings",
+        "baby sea turtles"
       ],
       "stat": "",
       "choice": {
@@ -65,8 +66,9 @@
       "emphasis": "deadly",
       "visual_query": "sea turtle",
       "visual_queries": [
-        "frigatebird flying",
-        "magnificent frigatebird"
+        "frigatebird",
+        "seagull beach",
+        "seagull"
       ],
       "stat": ""
     },

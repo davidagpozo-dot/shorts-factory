@@ -75,3 +75,21 @@ d.rounded_rectangle((W / 2 - 190, CY + 92, W / 2 + 190, CY + 148), radius=28, fi
 d.text((W / 2, CY + 120), "NEW SHORT DAILY", font=font(33), fill=C0, anchor="mm")
 ban.save(OUT / "banner-2560x1440.png")
 print("ok")
+
+# ── Outro 1080x1920 (los subtítulos van al 62% de alto; YouTube tapa la parte de abajo) ──
+OW, OH = 1080, 1920
+outro = gradient(OW, OH)
+sprinkle(outro, 110, lambda x, y: not (90 < x < OW - 90 and 230 < y < 1330), seed=11)
+glow_text(outro, (OW / 2 - 10, 470), "Y", font(430), YELLOW, stroke=11)
+d = ImageDraw.Draw(outro)
+d.text((OW / 2 + 160, 325), "?", font=font(165), fill=WHITE, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0))
+f = font(118)
+w1, w2 = d.textlength("YISI ", font=f), d.textlength("KNOWS", font=f)
+x0 = OW / 2 - (w1 + w2) / 2
+glow_text(outro, (x0, 770), "YISI ", f, WHITE, stroke=6, glow=(160, 120, 255), anchor="lm")
+glow_text(outro, (x0 + w1, 770), "KNOWS", f, YELLOW, stroke=6, anchor="lm")
+d = ImageDraw.Draw(outro)
+d.rounded_rectangle((OW / 2 - 290, 890, OW / 2 + 290, 1010), radius=60, fill=YELLOW)
+d.text((OW / 2, 951), "FOLLOW ME!", font=font(66), fill=C0, anchor="mm")
+d.text((OW / 2, 1070), "@yisiknows", font=font(50), fill=WHITE, anchor="mm")
+outro.save(OUT / "outro-1080x1920.png")

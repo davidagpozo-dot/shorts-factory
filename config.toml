@@ -41,6 +41,12 @@ backup_voices = ["en-US-BrianMultilingualNeural", "en-US-ChristopherNeural", "en
 rate = "+10%"
 pitch = "+0Hz"
 
+[outro]
+enabled = true
+text = "Don't forget to follow me for a new story every day!"
+emphasis = "follow"
+image = "branding/outro-1080x1920.png"
+
 [video]
 width = 1080
 height = 1920
