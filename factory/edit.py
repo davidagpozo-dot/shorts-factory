@@ -208,7 +208,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     by_scene: dict[int, list[int]] = {}
     for i in idx:
         by_scene.setdefault(sum(words[i]["start"] >= s - 0.01 for s in starts), []).append(i)
-    groups = [g[i:i + n] for g in by_scene.values() for i in range(0, len(g), n)]
+    groups = []
+    for g in by_scene.values():
+        cur: list[int] = []
+        for i in g:
+            cur.append(i)
+            if len(cur) == n or words[i]["word"][-1:] in ".!?":  # nunca mezclar dos frases
+                groups.append(cur)
+                cur = []
+        if cur:
+            groups.append(cur)
     for gi, g in enumerate(groups):
         g_end = min(words[g[-1]]["end"] + 0.6, total)
         if gi + 1 < len(groups):

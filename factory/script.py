@@ -72,6 +72,79 @@ Return JSON with exactly this shape:
 }}"""
 
 
+STORY_TMPL = """Niche: {niche}
+Audience: {audience}
+
+FORMAT: an INTERACTIVE STORY in second person ("You are a...", "You wake up...") built on REAL, well
+established facts about nature, history, science or space. The viewer survives/advances by making 3 A/B choices.
+
+Top performing Shorts in the niche right now:
+{winners}
+
+Topics this channel already covered (do NOT repeat them):
+{history}
+
+Structure, exactly 10 scenes, 105-135 words in total:
+1 hook: who you are and what is at stake (max 14 words).
+2 choice 1. 3 its reveal and why.
+4 choice 2. 5 its reveal and why.
+6 the danger rises.
+7 choice 3. 8 its reveal and why.
+9 how the story ends. 10 "Comment your score out of three!"
+
+Rules for choices:
+- The scene text asks the question aloud and names both options. "a" and "b" are max 14 characters each.
+- "answer" is "a" or "b", must be objectively and verifiably right, and must vary (not always the same letter).
+- The reveal scene starts by saying the right option, then the real reason.
+- If a number is an estimate, say "maybe" or "about". No gore, no instructions that could hurt someone.
+
+Rules for images (they must TELL THE STORY, scene by scene):
+- "visual_queries": 2 literal Wikimedia Commons searches for exactly what happens in that scene, 1-3 plain
+  words, specific first and simpler second (e.g. ["ghost crab beach", "ghost crab"]). Same subject and same
+  time of day as the narration. No abstract concepts.
+
+Return JSON with exactly this shape:
+{{
+  "analysis": "2-3 sentences: which winning pattern this story uses",
+  "inspired_by": ["titles that inspired the pattern"],
+  "topic": "short topic label", "image_subject": "main subject, 1-3 words",
+  "title": "max 70 chars, a challenge to the viewer (e.g. Would You Survive As ...?)",
+  "thumbnail_text": ["2-3 SHORT UPPERCASE LINES, max 14 chars each"],
+  "scenes": [
+    {{"text": "...", "visual_queries": ["...", "..."], "emphasis": "one word copied from text"}},
+    {{"text": "...", "visual_queries": ["...", "..."], "emphasis": "word",
+      "choice": {{"a": "OPTION", "b": "OPTION", "answer": "a"}}}}
+  ],
+  "description": "2-3 sentences that invite to play, without giving the answers",
+  "hashtags": ["#shorts", "..."],
+  "pinned_comment": "ask for the score",
+  "fact_check_notes": "why each right answer is right"
+}}"""
+STORY_PAUSE = 2.4  # segundos de cuenta atrás
+
+
+def _validate_story(data: dict) -> str | None:
+    """None si la historia se puede montar; si no, lo que hay que pedirle al modelo que arregle."""
+    scenes = data.get("scenes") or []
+    assert scenes and all(s.get("text") for s in scenes), "guion sin escenas"
+    bad = []
+    idx = [i for i, s in enumerate(scenes) if s.get("choice")]
+    if len(idx) != 3:
+        bad.append(f"there must be exactly 3 scenes with a choice, found {len(idx)}")
+    for i in idx:
+        c = scenes[i]["choice"]
+        if not (c.get("a") and c.get("b") and str(c.get("answer", "")).lower() in ("a", "b")):
+            bad.append(f"scene {i + 1}: choice needs a, b and answer ('a' or 'b')")
+        elif max(len(c["a"]), len(c["b"])) > 16:
+            bad.append(f"scene {i + 1}: options must be max 14 characters")
+        if i + 1 >= len(scenes) or scenes[i + 1].get("choice"):
+            bad.append(f"scene {i + 1}: must be followed by a reveal scene")
+    n = sum(len(s["text"].split()) for s in scenes)
+    if not 90 <= n <= 145:
+        bad.append(f"narration has {n} words, it must have 105-135")
+    return ("Fix these problems and return the full JSON again: " + "; ".join(bad)) if bad else None
+
+
 def _fmt_winners(top: list[dict]) -> str:
     lines = []
     for i, v in enumerate(top, 1):
@@ -169,8 +242,36 @@ def _first_working(cfg: dict, label: str, fn):
     raise RuntimeError(f"[{label}] ningún proveedor funcionó. " + " | ".join(errors))
 
 
+def write_story(cfg: dict, research: dict, history: list[dict]) -> dict:
+    prompt = STORY_TMPL.format(
+        niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"], winners=_fmt_winners(research["top"]),
+        history="\n".join(f"- {h['topic']}" for h in history[-120:]) or "(none yet)")
+    system = SYSTEM.split("Hard rules:")[0] + ("Only state facts that are well established and verifiable; if unsure, "
+                                               "leave it out. Spoken-word English, no emojis in the narration. "
+                                               "Return ONLY valid JSON.")
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+    data, provider = _first_working(cfg, "script", lambda p: _call(p, cfg, messages, _validate_story))
+    problem = _validate_story(data)
+    if problem:
+        raise RuntimeError(problem)
+    for s in data["scenes"]:
+        if isinstance(s.get("visual_queries"), str):
+            s["visual_queries"] = [s["visual_queries"]]
+        s["visual_query"] = (s.get("visual_queries") or [data.get("image_subject", "")])[-1]
+        if s.get("choice"):
+            s["choice"]["answer"] = s["choice"]["answer"].lower()
+            s["pause"] = STORY_PAUSE
+    print(f"[script] historia '{data['title']}' ({len(data['scenes'])} escenas) vía {provider}")
+    return data
+
+
 def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
     sc = cfg["script"]
+    if sc.get("format") == "story":
+        try:
+            return write_story(cfg, research, history)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[script] historia no válida ({exc}); uso el formato clásico")
     min_words = int(sc["target_seconds"] * 2.6 * 0.8)
     prompt = USER_TMPL.format(
         niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
@@ -200,6 +301,8 @@ You receive a script split in numbered scenes plus its title, thumbnail text and
 The title, thumbnail and description must not claim more than the corrected script does.
 Check EVERY factual claim. Flag anything false, misleading, exaggerated, outdated, a common myth,
 or a technically-wrong simplification (e.g. calling a banana plant "grass").
+Some scenes carry an on-screen quiz: check that the option marked correct really is the right one.
+The second-person story framing ("you are a turtle") is fine. Never copy the [bracketed] quiz tag into a fix.
 Do not flag style, opinions, rhetorical questions or harmless hooks that are still true.
 For each problem give a corrected replacement sentence that keeps the same tone, length (+/- 3 words)
 and flow, so it can be dropped into the narration as-is. Return ONLY valid JSON."""
@@ -215,6 +318,7 @@ Return JSON:
 {{
   "verdict": "ok" | "fixed",
   "issues": [{{"scene": <number>, "claim": "...", "problem": "why it is wrong", "fix": "replacement sentence"}}],
+  "wrong_answers": [scene numbers whose quiz answer is wrong, or where both options could be right] or [],
   "title_fix": "corrected title or empty string if the title is fine",
   "thumbnail_fix": ["corrected thumbnail lines"] or [],
   "description_fix": "corrected description or empty string if it is fine",
@@ -227,7 +331,12 @@ def fact_check(cfg: dict, script: dict) -> dict:
 
     Devuelve un informe que se añade al guion (script["fact_check"]).
     """
-    scenes = "\n".join(f"{i}. {s['text']}" for i, s in enumerate(script["scenes"], 1))
+    def line(i: int, s: dict) -> str:
+        c = s.get("choice")
+        tag = f"  [on-screen quiz, A: {c['a']} | B: {c['b']} | marked correct: {c['answer'].upper()}]" if c else ""
+        return f"{i}. {s['text']}{tag}"
+
+    scenes = "\n".join(line(i, s) for i, s in enumerate(script["scenes"], 1))
     messages = [{"role": "system", "content": CHECK_SYSTEM},
                 {"role": "user", "content": CHECK_USER.format(
                     title=script.get("title", ""), description=script.get("description", ""), thumb=" / ".join(script.get("thumbnail_text", [])),

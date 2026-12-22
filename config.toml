@@ -23,6 +23,8 @@ max_per_query = 25
 top_n = 15             # cuántos ganadores se pasan al guionista
 
 [script]
+# "story" = historia interactiva (3 decisiones A/B con cuenta atrás) · "facts" = formato clásico
+format = "story"
 # Proveedor del guion (gratis): "github" usa GitHub Models con el GITHUB_TOKEN
 # de la Action (no necesitas clave). "gemini" usa GEMINI_API_KEY (gratis en AI Studio).
 provider = "gemini"   # si falta su clave prueba groq, github y pollinations

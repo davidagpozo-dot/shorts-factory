@@ -163,6 +163,12 @@ def main() -> None:
             script = write_script(cfg, research, history)
         if not args.no_check and not script.get("fact_check"):  # un guion ya verificado no se reescribe
             script["fact_check"] = fact_check(cfg, script)
+            if script["fact_check"].get("wrong_answers") and not args.script:
+                # una respuesta "correcta" falsa no se arregla cambiando una frase: guion nuevo en formato clásico
+                print("[fact-check] una decisión A/B tiene mal la respuesta; hago el vídeo en formato clásico")
+                cfg["script"]["format"] = "facts"
+                script = write_script(cfg, research, history)
+                script["fact_check"] = fact_check(cfg, script)
         voice, words, durs = narrate(script["scenes"], work, cfg)
     (out_dir / "research.json").write_text(json.dumps(research, indent=2, ensure_ascii=False))
     (out_dir / "script.json").write_text(json.dumps(script, indent=2, ensure_ascii=False))
@@ -182,7 +188,8 @@ def main() -> None:
     last = len(durs) - 1
     for i, (scene, d, vis) in enumerate(zip(script["scenes"], durs, visuals)):
         if vis["type"] == "none" and found:
-            vis = found[i % len(found)]
+            # la imagen de la escena más cercana: en una historia es la que mejor encaja
+            vis = visuals[min((j for j, v in enumerate(visuals) if v["type"] != "none"), key=lambda j: abs(j - i))]
         clip_len = d + (edit.TRANS_DUR if i < last else 0)  # solapamiento para la transición
         clips.append(edit.render_scene(vis, clip_len, work / f"scene_{i:02d}.mp4", cfg, idx=i + len(args.date),
                                        punches=plan["punches"][i]))

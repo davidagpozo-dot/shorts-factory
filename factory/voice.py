@@ -43,6 +43,15 @@ def narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[di
     raise RuntimeError("sin voces configuradas")
 
 
+def _restore_punctuation(words: list[dict], text: str) -> list[dict]:
+    """Edge TTS devuelve las palabras sin signos: recupera los del guion para cortar bien los subtítulos."""
+    norm = lambda x: "".join(ch for ch in x.lower() if ch.isalnum())  # noqa: E731
+    tokens = [t for t in text.split() if norm(t)]
+    if [norm(w["word"]) for w in words] != [norm(t) for t in tokens]:
+        return words
+    return [{**w, "word": t} for w, t in zip(words, tokens)]
+
+
 def _narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[dict], list[float]]:
     """Sintetiza cada escena por separado (así sabemos exactamente cuánto dura cada clip).
 
@@ -55,7 +64,7 @@ def _narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[d
         mp3 = workdir / f"vo_{i:02d}.mp3"
         for attempt in range(4):
             try:
-                words = asyncio.run(_synth(scene["text"], mp3, cfg))
+                words = _restore_punctuation(asyncio.run(_synth(scene["text"], mp3, cfg)), scene["text"])
                 break
             except Exception:  # noqa: BLE001
                 if attempt == 3:
