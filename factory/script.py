@@ -107,6 +107,8 @@ Rules for images (they must TELL THE STORY, scene by scene):
   words, specific first and simpler second (e.g. ["ghost crab beach", "ghost crab"]). Always name the animal,
   predator or place itself (species names are best). Same time of day as the narration. No abstract concepts,
   no diagrams, no signs; for the last scene use the protagonist animal.
+- "image_prompt": a very detailed prompt (40-70 words) for an AI image generator, in case no real photo fits: exact
+  species and age, anatomy that must be right, what it is doing, place, time of day, light, camera angle. No text.
 
 Return JSON with exactly this shape:
 {{
@@ -116,8 +118,8 @@ Return JSON with exactly this shape:
   "title": "max 70 chars, a challenge to the viewer (e.g. Would You Survive As ...?)",
   "thumbnail_text": ["2-3 SHORT UPPERCASE LINES, max 14 chars each"],
   "scenes": [
-    {{"text": "...", "visual_queries": ["...", "..."], "emphasis": "one word copied from text"}},
-    {{"text": "...", "visual_queries": ["...", "..."], "emphasis": "word",
+    {{"text": "...", "visual_queries": ["...", "..."], "image_prompt": "...", "emphasis": "one word copied from text"}},
+    {{"text": "...", "visual_queries": ["...", "..."], "image_prompt": "...", "emphasis": "word",
       "choice": {{"a": "OPTION", "b": "OPTION", "answer": "a"}}}}
   ],
   "description": "2-3 sentences that invite to play, without giving the answers",

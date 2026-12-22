@@ -38,6 +38,7 @@ Todo está en `config.toml`:
 - `voice`, `rate` → voz (lista: `edge-tts --list-voices`).
 - `target_seconds` → duración del Short.
 - `caption_words` → palabras por subtítulo.
+- **Imágenes a medida**: si `metadata.md` trae «🎨 Imágenes que mejorarían el vídeo», crea esas imágenes en la app de Gemini, guárdalas en `redo/` y pon `"image_file": "redo/imagen.jpg"` en la escena del guion.
 - **Música**: mete MP3 libres de derechos en `music/` (p. ej. de la Biblioteca de audio de YouTube) y se usará uno al azar, bajito debajo de la voz.
 
 ## Probarlo en tu ordenador

@@ -35,6 +35,22 @@ def _fact_check_md(fc: dict | None) -> str:
     return f"**🔎 Revisión automática:** 🛠️ {len(fc['issues'])} corrección(es) aplicadas ya en el vídeo. {fc.get('summary', '')}\n{rows}"
 
 
+def image_requests_md(script: dict) -> str:
+    """Peticiones listas para pegar en la app de Gemini, solo de las escenas sin una foto real que encaje."""
+    todo = script.get("image_requests") or []
+    if not todo:
+        return ""
+    md = ("## 🎨 Imágenes que mejorarían el vídeo\nNo hay foto libre que encaje en estas escenas (ahora repiten otra). "
+          "Pega cada petición en la app de Gemini y pasa las imágenes a Claude para rehacer el vídeo.\n")
+    for n in todo:
+        sc = script["scenes"][n - 1]
+        what = sc.get("image_prompt") or f"{script.get('image_subject', '')}. Scene to illustrate: {sc['text']}"
+        md += (f"\n**Escena {n}:** {sc['text']}\n```\nCreate one photorealistic wildlife photograph, vertical 9:16. {what} "
+               "Main subject large and centered in the middle third; keep the top and bottom calm. Anatomically accurate, "
+               "natural colors. No text, no logos, no watermark, no borders, no people.\n```\n")
+    return md + "\n"
+
+
 def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[str], total: float,
                    signature: str = "") -> None:
     tags = " ".join(script.get("hashtags", []))
@@ -72,7 +88,7 @@ def write_metadata(out_dir: Path, script: dict, research: dict, credits: list[st
 - [ ] Ver el vídeo entero: clips adecuados y subtítulos correctos
 - [ ] Al subir: marcar "Contenido alterado o sintético" si YouTube lo pide (voz IA)
 
-{_fact_check_md(script.get('fact_check'))}
+{image_requests_md(script)}{_fact_check_md(script.get('fact_check'))}
 
 **Notas de verificación del guionista IA:** {script.get('fact_check_notes','')}
 
@@ -195,6 +211,11 @@ def main() -> None:
             visuals.append({"type": "photo", "path": outro_img, "credit": "", "flat": True})
             credits.append("")
             continue
+        own = Path(scene["image_file"]) if scene.get("image_file") else None
+        if own and own.is_file():  # imagen elegida a mano (p. ej. hecha en la app de Gemini)
+            visuals.append({"type": "photo", "path": own, "credit": scene.get("image_credit", ""), "ok": True})
+            credits.append(scene.get("image_credit", ""))
+            continue
         vis = _offline_visual(i) if args.offline else \
             fetch_visual(scene.get("visual_query", ""), d, work, i, used,
                          subject=script.get("image_subject") or script.get("topic", ""),
@@ -226,6 +247,7 @@ def main() -> None:
                 credits[i] = visuals[i]["credit"]
             if not bad:
                 break
+    script["image_requests"] = [i + 1 for i, v in enumerate(visuals) if v["type"] == "none"]
     # mejor repetir una imagen del tema (con otro movimiento) que dejar un fondo vacío
     found = [v for v in visuals if v["type"] != "none" and not v.get("flat")]
     plan = edit.plan_effects(script["scenes"], words, durs)
