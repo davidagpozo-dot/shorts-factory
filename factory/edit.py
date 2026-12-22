@@ -333,6 +333,15 @@ def assemble(scene_clips: list[Path], voice: Path, words: list[dict], durs: list
         vol = cfg["video"]["music_volume"]
         afilter = f"[{mi}:a]volume={vol},afade=t=out:st={max(total - 1.5, 0):.2f}:d=1.5[m];"
         mix.append("[m]")
+    song = plan.get("outro_music")
+    if song:  # sintonía del outro: baja mientras habla la voz y sube al terminar
+        ins += ["-i", str(Path(song["path"]).resolve())]
+        mi, st, vol = ins.count("-i") - 1, song["start"], song["volume"]
+        up = max(song["voice_end"] - st, 0)
+        afilter += (f"[{mi}:a]volume='{vol}*(0.3+0.7*clip((t-{up:.3f})/0.35,0,1))':eval=frame,"
+                    f"afade=t=in:d=0.15,afade=t=out:st={max(total - st - 0.7, 0):.3f}:d=0.7,"
+                    f"adelay={int(st * 1000)}:all=1[om];")
+        mix.append("[om]")
     afilter += f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:dropout_transition=0:normalize=0[a]"
     bar = f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=12:color=0xFFE500@0.95:t=fill"
     filt = f"[0:v]ass=captions.ass,{bar},format=yuv420p[v];{afilter}"

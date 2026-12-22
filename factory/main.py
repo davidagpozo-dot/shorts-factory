@@ -130,6 +130,7 @@ def add_outro(script: dict, cfg: dict) -> None:
     o = cfg.get("outro", {})
     if o.get("enabled") and not any(s.get("outro") for s in script["scenes"]):
         script["scenes"].append({"text": o["text"], "emphasis": o.get("emphasis", ""), "visual_query": "outro",
+                                 "pause": o.get("hold", 0),
                                  "outro": True})
 
 
@@ -228,6 +229,10 @@ def main() -> None:
     # mejor repetir una imagen del tema (con otro movimiento) que dejar un fondo vacío
     found = [v for v in visuals if v["type"] != "none" and not v.get("flat")]
     plan = edit.plan_effects(script["scenes"], words, durs)
+    song = Path(cfg.get("outro", {}).get("music", ""))
+    if script["scenes"][-1].get("outro") and song.is_file():
+        plan["outro_music"] = {"path": song, "start": plan["starts"][-1], "voice_end": words[-1]["end"],
+                               "volume": cfg["outro"].get("music_volume", 0.7)}
     last = len(durs) - 1
     for i, (scene, d, vis) in enumerate(zip(script["scenes"], durs, visuals)):
         if vis["type"] == "none" and found:
