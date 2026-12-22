@@ -40,6 +40,12 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Librería para las animaciones
+        timeout-minutes: 5
+        run: |
+          python -c "import skia" 2>/dev/null || sudo timeout 200 apt-get install -y -qq --no-install-recommends libegl1 libgl1 || true
+          python -c "import skia; print('skia', skia.__version__)" || echo "sin skia: solo afecta a los vídeos animados"
+
       - name: Caché del modelo de IA del parallax
         uses: actions/cache@v4
         with:

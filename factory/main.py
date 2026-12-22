@@ -211,6 +211,10 @@ def main() -> None:
             visuals.append({"type": "photo", "path": outro_img, "credit": "", "flat": True})
             credits.append("")
             continue
+        if scene.get("anim"):  # escena animada por código (factory/anims)
+            visuals.append({"type": "anim", "name": scene["anim"], "path": None, "credit": ""})
+            credits.append("")
+            continue
         own = Path(scene["image_file"]) if scene.get("image_file") else None
         if own and own.is_file():  # imagen elegida a mano (p. ej. hecha en la app de Gemini)
             visuals.append({"type": "photo", "path": own, "credit": scene.get("image_credit", ""), "ok": True})
@@ -256,10 +260,32 @@ def main() -> None:
         plan["outro_music"] = {"path": Path(o["music"]), "scene_start": plan["starts"][-1], "voice_end": words[-1]["end"],
                                "drop": o.get("music_drop", 0), "volume": o.get("music_volume", 0.45)}
     last = len(durs) - 1
+    anims = [v.get("name") for v in visuals]
+    if any(anims):
+        import os
+        import subprocess
+        import sys
+        from concurrent.futures import ThreadPoolExecutor
+
+        from .anims import sounds
+        plan["extra_sfx"] = sounds.events(anims, plan["starts"], durs, work)
+
+        def draw(i: int) -> None:  # cada escena en su propio proceso, tantas a la vez como núcleos
+            out = work / f"scene_{i:02d}.mp4"
+            subprocess.run([sys.executable, "-m", "factory.anims.engine", anims[i],
+                            f"{durs[i] + (edit.TRANS_DUR if i < last else 0):.4f}", str(out), str(cfg["video"]["fps"])], check=True)
+            visuals[i]["path"] = out
+
+        with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+            list(pool.map(draw, [i for i, a in enumerate(anims) if a]))
     for i, (scene, d, vis) in enumerate(zip(script["scenes"], durs, visuals)):
         if vis["type"] == "none" and found:
             # la imagen de la escena más cercana: en una historia es la que mejor encaja
             vis = visuals[min((j for j, v in enumerate(visuals) if v in found), key=lambda j: abs(j - i))]
+        if vis["type"] == "anim":
+            clips.append(vis["path"])
+            print(f"[visuals] escena {i+1}: animación {vis['name']}")
+            continue
         clip_len = d + (edit.TRANS_DUR if i < last else 0)  # solapamiento para la transición
         clips.append(edit.render_scene(vis, clip_len, work / f"scene_{i:02d}.mp4", cfg, idx=i + len(args.date),
                                        punches=plan["punches"][i]))

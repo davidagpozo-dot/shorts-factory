@@ -4,3 +4,4 @@ yt-dlp>=2025.1.1
 pillow>=10.0
 rembg[cpu]>=2.0.50
 opencv-python-headless>=4.8
+skia-python>=138.0   # animaciones propias (factory/anims)

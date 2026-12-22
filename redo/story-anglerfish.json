@@ -1,0 +1,107 @@
+{
+  "analysis": "Interactive survival story, fully animated.",
+  "inspired_by": [],
+  "topic": "Deep-sea anglerfish animated story",
+  "image_subject": "anglerfish",
+  "title": "Could You Survive As A Deep-Sea Anglerfish?",
+  "thumbnail_text": [
+    "COULD YOU",
+    "SURVIVE?"
+  ],
+  "thumbnail_image": "redo/img/anglerfish-thumb.png",
+  "scenes": [
+    {
+      "text": "You are an anglerfish, hunting in a world with no sunlight. Can you survive?",
+      "visual_query": "anglerfish",
+      "emphasis": "sunlight",
+      "anim": "anglerfish:intro"
+    },
+    {
+      "text": "You are starving in the dark. Do you chase your food, or wait and glow?",
+      "visual_query": "anglerfish",
+      "emphasis": "starving",
+      "anim": "anglerfish:hungry",
+      "choice": {
+        "a": "CHASE",
+        "b": "GLOW",
+        "answer": "b"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Glow! Living bacteria light up your lure, and curious prey comes straight to you.",
+      "visual_query": "anglerfish",
+      "emphasis": "bacteria",
+      "anim": "anglerfish:lure"
+    },
+    {
+      "text": "A fish twice your size drifts closer. Do you bite, or let it pass?",
+      "visual_query": "anglerfish",
+      "emphasis": "twice",
+      "anim": "anglerfish:giant",
+      "choice": {
+        "a": "BITE",
+        "b": "LET IT PASS",
+        "answer": "a"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Bite! Your stretchy stomach can hold prey twice your size. Down here, meals are rare.",
+      "visual_query": "anglerfish",
+      "emphasis": "stomach",
+      "anim": "anglerfish:swallow"
+    },
+    {
+      "text": "Then something tiny bites you, and it will not let go.",
+      "visual_query": "anglerfish",
+      "emphasis": "tiny",
+      "anim": "anglerfish:bite"
+    },
+    {
+      "text": "It is a male of your species. Shake him off, or let him stay?",
+      "visual_query": "anglerfish",
+      "emphasis": "male",
+      "anim": "anglerfish:male",
+      "choice": {
+        "a": "SHAKE HIM OFF",
+        "b": "LET HIM STAY",
+        "answer": "b"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Let him stay! In some species, the male fuses with the female, and they even share blood.",
+      "visual_query": "anglerfish",
+      "emphasis": "fuses",
+      "anim": "anglerfish:fuse"
+    },
+    {
+      "text": "No more searching in the dark. You have a mate for life.",
+      "visual_query": "anglerfish",
+      "emphasis": "life",
+      "anim": "anglerfish:together"
+    },
+    {
+      "text": "Comment your score out of three!",
+      "visual_query": "anglerfish",
+      "emphasis": "score",
+      "anim": "anglerfish:score"
+    }
+  ],
+  "description": "Dive 1,000 meters down and live as a deep-sea anglerfish. Make 3 choices and find out if you could survive without sunlight. How many did you get right?",
+  "hashtags": [
+    "#shorts",
+    "#anglerfish",
+    "#deepsea",
+    "#animation",
+    "#quiz"
+  ],
+  "pinned_comment": "What was your score: 0, 1, 2 or 3? Would you let him stay? 🐟",
+  "fact_check_notes": "Glowing bacteria in the lure (Smithsonian Ocean, Cornell). Prey up to twice its size (NOAA, WHOI). Permanent fusion and shared circulation only in some species (University of Washington / Science 2020).",
+  "fact_check": {
+    "verdict": "ok",
+    "issues": [],
+    "summary": "Datos contrastados a mano: NOAA, WHOI, Smithsonian Ocean y University of Washington."
+  }
+}

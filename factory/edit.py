@@ -329,6 +329,7 @@ def assemble(scene_clips: list[Path], voice: Path, words: list[dict], durs: list
         events.append((c["end"], sfx["ding"]))
     if hook:
         events.append((0.0, sfx["pop"]))
+    events += plan.get("extra_sfx", [])
     sfx_track = _sfx_track(events, total, workdir / "sfx.wav")
 
     music_files = [p for p in Path("music").glob("*") if p.suffix.lower() in {".mp3", ".m4a", ".wav", ".ogg"}]
@@ -353,7 +354,7 @@ def assemble(scene_clips: list[Path], voice: Path, words: list[dict], durs: list
                     f"afade=t=in:d=0.2,afade=t=out:st={max(total - begin - 0.8, 0):.3f}:d=0.8,"
                     f"adelay={int(begin * 1000)}:all=1[om];")
         mix.append("[om]")
-    afilter += f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:dropout_transition=0:normalize=0[a]"
+    afilter += f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.89:level=false[a]"
     bar = f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=12:color=0xFFE500@0.95:t=fill"
     filt = f"[0:v]ass=captions.ass,{bar},format=yuv420p[v];{afilter}"
     _run([*ins, "-filter_complex", filt, "-map", "[v]", "-map", "[a]", "-t", f"{total:.3f}",
