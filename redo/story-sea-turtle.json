@@ -59,7 +59,8 @@
         "b": "GO NOW",
         "answer": "a"
       },
-      "pause": 2.4
+      "pause": 2.4,
+      "image_file": "redo/img/turtle-nest.jpg"
     },
     {
       "text": "Night! Daytime sand can get deadly hot, and predators are watching.",
@@ -106,7 +107,8 @@
         "moonlight over sea",
         "moon ocean night"
       ],
-      "stat": ""
+      "stat": "",
+      "image_file": "redo/img/turtle-sea-glow.jpg"
     },
     {
       "text": "You reach the water. And decades from now, you may return to nest near this very beach.",
@@ -116,7 +118,8 @@
         "green sea turtle swimming",
         "Chelonia mydas underwater"
       ],
-      "stat": ""
+      "stat": "",
+      "image_file": "redo/img/turtle-return.jpg"
     },
     {
       "text": "So, how many did you get right? Comment your score out of three!",
