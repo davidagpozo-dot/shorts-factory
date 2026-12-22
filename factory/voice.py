@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
+import time
 from pathlib import Path
 
 import edge_tts
@@ -30,6 +31,19 @@ async def _synth(text: str, out: Path, cfg: dict) -> list[dict]:
 
 
 def narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[dict], list[float]]:
+    """Narra con la voz elegida; si el servicio la tiene caída, rehace TODO con la siguiente (una sola voz por vídeo)."""
+    voices = [cfg["voice"]["voice"], *cfg["voice"].get("backup_voices", [])]
+    for i, voice in enumerate(voices):
+        try:
+            return _narrate(scenes, workdir, {**cfg, "voice": {**cfg["voice"], "voice": voice}})
+        except Exception as exc:  # noqa: BLE001
+            print(f"[voice] {voice} no disponible: {str(exc)[:200]}")
+            if i == len(voices) - 1:
+                raise
+    raise RuntimeError("sin voces configuradas")
+
+
+def _narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[dict], list[float]]:
     """Sintetiza cada escena por separado (así sabemos exactamente cuánto dura cada clip).
 
     Devuelve: audio completo, lista de palabras con tiempos absolutos, duración por escena.
@@ -39,13 +53,14 @@ def narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[di
     parts, pads, all_words, durations, t = [], [], [], [], 0.0
     for i, scene in enumerate(scenes):
         mp3 = workdir / f"vo_{i:02d}.mp3"
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 words = asyncio.run(_synth(scene["text"], mp3, cfg))
                 break
             except Exception:  # noqa: BLE001
-                if attempt == 2:
+                if attempt == 3:
                     raise
+                time.sleep(5 * 2 ** attempt)  # 5, 10, 20 s: el servicio suele recuperarse
         # "pause": silencio extra tras la frase (cuenta atrás de las decisiones A/B)
         pad = gap + float(scene.get("pause") or 0)
         pads.append(pad)
