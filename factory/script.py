@@ -275,10 +275,13 @@ def write_story(cfg: dict, research: dict, history: list[dict]) -> dict:
 def write_script(cfg: dict, research: dict, history: list[dict]) -> dict:
     sc = cfg["script"]
     if sc.get("format") == "story":
-        try:
-            return write_story(cfg, research, history)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[script] historia no válida ({exc}); uso el formato clásico")
+        for wait in (120, 300, 0):  # si Gemini está saturado (503) suele recuperarse en unos minutos
+            try:
+                return write_story(cfg, research, history)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[script] historia no válida ({str(exc)[:200]}); "
+                      + (f"reintento en {wait} s" if wait else "uso el formato clásico"))
+                time.sleep(wait)
     min_words = int(sc["target_seconds"] * 2.6 * 0.8)
     prompt = USER_TMPL.format(
         niche=cfg["channel"]["niche"], audience=cfg["channel"]["audience"],
