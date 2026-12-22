@@ -10,6 +10,7 @@ import os
 import html
 import random
 import re
+import time
 from pathlib import Path
 
 import requests
@@ -53,11 +54,15 @@ def _download(url: str, dest: Path) -> Path:
 def _commons_photo(q: str, used: set) -> dict | None:
     """Busca una foto con licencia libre en Wikimedia Commons (no necesita clave)."""
     try:
-        r = requests.get(COMMONS, headers=UA, timeout=30, params={
-            "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
-            "gsrsearch": f"{q} filetype:bitmap", "gsrlimit": 20, "prop": "imageinfo",
-            "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1600,
-        })
+        for _ in range(3):
+            r = requests.get(COMMONS, headers=UA, timeout=30, params={
+                "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
+                "gsrsearch": f"{q} filetype:bitmap", "gsrlimit": 20, "prop": "imageinfo",
+                "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1600,
+            })
+            if r.status_code != 429:
+                break
+            time.sleep(min(int(r.headers.get("retry-after", "20")) + 1, 60))  # respeta el límite de Wikimedia
         pages = (r.json().get("query") or {}).get("pages", {}).values() if r.ok else []
     except Exception:  # noqa: BLE001
         return None
