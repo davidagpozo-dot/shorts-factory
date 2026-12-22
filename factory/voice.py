@@ -36,7 +36,7 @@ def narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[di
     """
     workdir.mkdir(parents=True, exist_ok=True)
     gap = 0.12  # pequeña pausa entre escenas para que respire
-    parts, all_words, durations, t = [], [], [], 0.0
+    parts, pads, all_words, durations, t = [], [], [], [], 0.0
     for i, scene in enumerate(scenes):
         mp3 = workdir / f"vo_{i:02d}.mp3"
         for attempt in range(3):
@@ -46,22 +46,26 @@ def narrate(scenes: list[dict], workdir: Path, cfg: dict) -> tuple[Path, list[di
             except Exception:  # noqa: BLE001
                 if attempt == 2:
                     raise
-        d = audio_duration(mp3) + gap
+        # "pause": silencio extra tras la frase (cuenta atrás de las decisiones A/B)
+        pad = gap + float(scene.get("pause") or 0)
+        pads.append(pad)
+        d = audio_duration(mp3) + pad
         all_words += [{**w, "start": w["start"] + t, "end": w["end"] + t} for w in words]
         durations.append(d)
         parts.append(mp3)
         t += d
     voice = workdir / "voice.m4a"
-    concat_audio(parts, gap, voice)
+    concat_audio(parts, pads, voice)
     print(f"[voice] {t:.1f}s de narración, {len(all_words)} palabras")
     return voice, all_words, durations
 
 
-def concat_audio(parts: list[Path], gap: float, out: Path) -> None:
+def concat_audio(parts: list[Path], gap: float | list[float], out: Path) -> None:
+    gaps = gap if isinstance(gap, list) else [gap] * len(parts)
     inputs, filters = [], []
     for i, p in enumerate(parts):
         inputs += ["-i", str(p)]
-        filters.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=mono,apad=pad_dur={gap}[a{i}]")
+        filters.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=mono,apad=pad_dur={gaps[i]}[a{i}]")
     filt = ";".join(filters) + ";" + "".join(f"[a{i}]" for i in range(len(parts))) + \
         f"concat=n={len(parts)}:v=0:a=1[out]"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", filt,

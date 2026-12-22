@@ -161,7 +161,7 @@ def main() -> None:
             from .research import find_winners
             research = find_winners(cfg)
             script = write_script(cfg, research, history)
-        if not args.no_check:
+        if not args.no_check and not script.get("fact_check"):  # un guion ya verificado no se reescribe
             script["fact_check"] = fact_check(cfg, script)
         voice, words, durs = narrate(script["scenes"], work, cfg)
     (out_dir / "research.json").write_text(json.dumps(research, indent=2, ensure_ascii=False))
@@ -172,7 +172,8 @@ def main() -> None:
     for i, (scene, d) in enumerate(zip(script["scenes"], durs)):
         vis = _offline_visual(i) if args.offline else \
             fetch_visual(scene.get("visual_query", ""), d, work, i, used,
-                         subject=script.get("image_subject") or script.get("topic", ""))
+                         subject=script.get("image_subject") or script.get("topic", ""),
+                         exact=scene.get("visual_queries"))
         visuals.append(vis)
         credits.append(vis["credit"])
     # mejor repetir una imagen del tema (con otro movimiento) que dejar un fondo vacío

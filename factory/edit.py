@@ -56,7 +56,16 @@ def plan_effects(scenes: list[dict], words: list[dict], durs: list[float]) -> di
         stat = (scene.get("stat") or "").strip()
         if stat and si > 0:  # la escena 0 lleva la tarjeta de gancho
             stats.append({"text": stat.upper()[:16], "start": s0 + 0.15, "end": s1 - 0.05})
-    return {"starts": starts, "emphasis": emphasis_idx, "punches": punches, "stats": stats}
+    # historia interactiva: scene["choice"] = {"a", "b", "answer"}; la escena siguiente revela la respuesta
+    choices = []
+    for si, scene in enumerate(scenes):
+        c = scene.get("choice")
+        if not c:
+            continue
+        end = starts[si] + durs[si]
+        choices.append({**c, "start": starts[si] + 0.2, "end": end, "pause": float(scene.get("pause") or 0),
+                        "reveal_end": end + (min(durs[si + 1], 2.6) if si + 1 < len(durs) else 0)})
+    return {"starts": starts, "emphasis": emphasis_idx, "punches": punches, "stats": stats, "choices": choices}
 
 
 # ── Escenas ────────────────────────────────────────────────────────────────
@@ -137,6 +146,37 @@ def _ts(t: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
+def _choice_events(choices: list[dict], W: int, H: int) -> list[str]:
+    """Tarjetas A/B, cuenta atrás 3-2-1 en la pausa y revelación (verde = correcta)."""
+    out = []
+    bw, bh, x0 = 900, 150, (W - 900) // 2
+    tops = {"a": int(H * 0.20), "b": int(H * 0.20) + bh + 35}
+    blue, green, grey = "&H8A3A1E&", "&H3C9E1F&", "&H303030&"  # BGR
+
+    def card(k: str, text: str, t0: float, t1: float, color: str, alpha: str, anim: str) -> None:
+        y = tops[k]
+        out.append(f"Dialogue: 1,{_ts(t0)},{_ts(t1)},Box,,0,0,0,,{{\\pos({x0},{y})\\1c{color}\\1a{alpha}{anim}\\p1}}"
+                   f"m 0 0 l {bw} 0 {bw} {bh} 0 {bh}{{\\p0}}")
+        out.append(f"Dialogue: 2,{_ts(t0)},{_ts(t1)},Card,,0,0,0,,{{\\pos({W // 2},{y + bh // 2}){anim}}}{text}")
+
+    for n, c in enumerate(choices, 1):
+        for k in ("a", "b"):
+            label = f"{k.upper()}: {c[k].upper()}"
+            card(k, label, c["start"], c["end"], blue, "&H18&", "\\fad(150,0)")
+            ok = c["answer"].lower() == k
+            card(k, ("✓ " if ok else "✗ ") + c[k].upper(), c["end"], c["reveal_end"],
+                 green if ok else grey, "&H10&" if ok else "&H50&", "\\fad(0,200)")
+        out.append(f"Dialogue: 2,{_ts(c['start'])},{_ts(c['end'])},Card,,0,0,0,,"
+                   f"{{\\pos({W // 2},{tops['a'] - 70})\\c&H00E5FF&}}CHOICE {n} OF {len(choices)}")
+        if c["pause"] > 0:
+            step = c["pause"] / 3
+            for j, num in enumerate("321"):
+                t = c["end"] - c["pause"] + j * step
+                out.append(f"Dialogue: 3,{_ts(t)},{_ts(t + step)},Stat,,0,0,0,,{{\\pos({W // 2},{int(H * 0.50)})"
+                           f"\\fscx190\\fscy190\\t(0,200,\\fscx130\\fscy130)}}{num}")
+    return out
+
+
 def build_captions(words: list[dict], total: float, out: Path, cfg: dict,
                    plan: dict | None = None, hook: list[str] | None = None) -> Path:
     v = cfg["video"]
@@ -152,6 +192,8 @@ WrapStyle: 0
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,{v['font']},92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,7,3,5,80,80,0,1
 Style: Stat,{v['font']},170,&H0000E5FF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,10,5,5,60,60,0,1
+Style: Card,{v['font']},74,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,5,0,5,40,40,0,1
+Style: Box,{v['font']},20,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H96000000,0,0,0,0,100,100,0,0,1,5,0,7,0,0,0,1
 Style: Hook,{v['font']},104,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,1,9,4,5,60,60,0,1
 
 [Events]
@@ -161,9 +203,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     RED, YEL, WHI = "{\\c&H3B3BFF&}", "{\\c&H00E5FF&}", "{\\c&HFFFFFF&}"
     lines = []
     idx = list(range(len(words)))
-    groups = [idx[i:i + n] for i in range(0, len(idx), n)]
+    # cada escena agrupa sus propias palabras: así no se mezclan dos frases ni se adelanta la respuesta
+    starts = plan.get("starts") or [0.0]
+    by_scene: dict[int, list[int]] = {}
+    for i in idx:
+        by_scene.setdefault(sum(words[i]["start"] >= s - 0.01 for s in starts), []).append(i)
+    groups = [g[i:i + n] for g in by_scene.values() for i in range(0, len(g), n)]
     for gi, g in enumerate(groups):
-        g_end = words[groups[gi + 1][0]]["start"] if gi + 1 < len(groups) else min(words[g[-1]]["end"] + 0.4, total)
+        g_end = min(words[g[-1]]["end"] + 0.6, total)
+        if gi + 1 < len(groups):
+            g_end = min(g_end, words[groups[gi + 1][0]]["start"])
         for wi, k in enumerate(g):
             start = words[k]["start"]
             end = words[g[wi + 1]]["start"] if wi + 1 < len(g) else g_end
@@ -184,6 +233,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         anim = "{\\fad(0,180)\\fscx20\\fscy20\\t(0,160,\\fscx115\\fscy115)\\t(160,260,\\fscx100\\fscy100)}"
         lines.append(f"Dialogue: 1,{_ts(st['start'])},{_ts(st['end'])},Stat,,0,0,0,,"
                      f"{{\\pos({W // 2},{int(H * 0.27)})}}{anim}{clean(st['text'])}")
+    lines += _choice_events(plan.get("choices", []), W, H)
     if hook:
         hook = [clean(h) for h in hook if h][:3]
         txt = "\\N".join(f"{YEL}{h}{WHI}" if i == len(hook) - 1 else h for i, h in enumerate(hook))
@@ -202,7 +252,11 @@ def _make_sfx(workdir: Path) -> dict:
                      "afade=t=out:st=0.22:d=0.33:curve=exp,volume=0.55", str(whoosh)])
         _run(["-f", "lavfi", "-i", "sine=f=880:d=0.12:r=44100", "-f", "lavfi", "-i", "sine=f=1320:d=0.12:r=44100",
               "-filter_complex", "[0][1]amix=inputs=2,afade=t=out:st=0.01:d=0.11:curve=exp,volume=0.5", str(pop)])
-    return {"whoosh": whoosh, "pop": pop}
+    tick, ding = workdir / "sfx_tick.wav", workdir / "sfx_ding.wav"
+    _run(["-f", "lavfi", "-i", "sine=f=1000:d=0.07:r=44100", "-af", "afade=t=out:st=0.01:d=0.06,volume=1.2", str(tick)])
+    _run(["-f", "lavfi", "-i", "sine=f=1047:d=0.6:r=44100", "-f", "lavfi", "-i", "sine=f=1568:d=0.6:r=44100",
+          "-filter_complex", "[0][1]amix=inputs=2,afade=t=out:st=0.05:d=0.55:curve=exp,volume=1.3", str(ding)])
+    return {"whoosh": whoosh, "pop": pop, "tick": tick, "ding": ding}
 
 
 def _sfx_track(events: list[tuple[float, Path]], total: float, out: Path) -> Path | None:
@@ -248,6 +302,9 @@ def assemble(scene_clips: list[Path], voice: Path, words: list[dict], durs: list
     build_captions(words, total, workdir / "captions.ass", cfg, plan, hook)
     sfx = _make_sfx(workdir)
     events = [(max(s - 0.12, 0), sfx["whoosh"]) for s in starts[1:]] + [(st["start"], sfx["pop"]) for st in plan["stats"]]
+    for c in plan.get("choices", []):
+        events += [(c["end"] - c["pause"] + j * c["pause"] / 3, sfx["tick"]) for j in range(3) if c["pause"]]
+        events.append((c["end"], sfx["ding"]))
     if hook:
         events.append((0.0, sfx["pop"]))
     sfx_track = _sfx_track(events, total, workdir / "sfx.wav")

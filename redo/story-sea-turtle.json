@@ -1,0 +1,147 @@
+{
+  "topic": "Sea turtle hatchling survival story",
+  "image_subject": "sea turtle",
+  "title": "Would You Survive As A Baby Sea Turtle?",
+  "thumbnail_text": [
+    "YOU HATCHED.",
+    "WILL YOU",
+    "SURVIVE?"
+  ],
+  "scenes": [
+    {
+      "text": "You are a baby sea turtle. Maybe one in a thousand makes it. Will you?",
+      "emphasis": "thousand",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "sea turtle hatchling",
+        "turtle hatchling beach"
+      ],
+      "stat": ""
+    },
+    {
+      "text": "Your nest was warm. So, are you male or female?",
+      "emphasis": "warm",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "sea turtle eggs nest",
+        "sea turtle nest"
+      ],
+      "stat": "",
+      "choice": {
+        "a": "MALE",
+        "b": "FEMALE",
+        "answer": "b"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Probably female! Warmer sand makes more females. Cooler sand makes more males.",
+      "emphasis": "female",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "loggerhead turtle hatchling",
+        "sea turtle hatchlings"
+      ],
+      "stat": ""
+    },
+    {
+      "text": "You dig up with your siblings. Wait for night, or go now?",
+      "emphasis": "siblings",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "sea turtle hatchlings emerging nest",
+        "olive ridley hatchlings"
+      ],
+      "stat": "",
+      "choice": {
+        "a": "WAIT FOR NIGHT",
+        "b": "GO NOW",
+        "answer": "a"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Night! Daytime sand can get deadly hot, and predators are watching.",
+      "emphasis": "deadly",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "frigatebird flying",
+        "magnificent frigatebird"
+      ],
+      "stat": ""
+    },
+    {
+      "text": "You burst out in the dark, and a ghost crab is hunting you.",
+      "emphasis": "hunting",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "ghost crab beach",
+        "Ocypode"
+      ],
+      "stat": ""
+    },
+    {
+      "text": "Run! Towards the bright lights, or the glow over the sea?",
+      "emphasis": "Run",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "beach hotels night lights",
+        "beach night city lights"
+      ],
+      "stat": "",
+      "choice": {
+        "a": "BRIGHT LIGHTS",
+        "b": "SEA GLOW",
+        "answer": "b"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "The sea! Artificial lights can lure hatchlings the wrong way.",
+      "emphasis": "wrong",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "moonlight over sea",
+        "moon ocean night"
+      ],
+      "stat": ""
+    },
+    {
+      "text": "You reach the water. And decades from now, you may return to nest near this very beach.",
+      "emphasis": "decades",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "green sea turtle swimming",
+        "Chelonia mydas underwater"
+      ],
+      "stat": ""
+    },
+    {
+      "text": "So, how many did you get right? Comment your score out of three!",
+      "emphasis": "score",
+      "visual_query": "sea turtle",
+      "visual_queries": [
+        "sea turtle portrait",
+        "green sea turtle head"
+      ],
+      "stat": ""
+    }
+  ],
+  "description": "You just hatched on a dark beach. Make 3 choices and find out if you'd survive as a baby sea turtle. How many did you get right?",
+  "hashtags": [
+    "#shorts",
+    "#seaturtle",
+    "#animals",
+    "#quiz",
+    "#nature"
+  ],
+  "pinned_comment": "What was your score: 0, 1, 2 or 3? 🐢",
+  "analysis": "Historia interactiva en segunda persona: 3 decisiones A/B con cuenta atrás y puntuación en comentarios.",
+  "inspired_by": [],
+  "fact_check_notes": "Uno de cada mil es una estimación habitual, no una cifra exacta. La arena cálida produce más hembras; no garantiza el sexo de una cría concreta.",
+  "fact_check": {
+    "verdict": "ok",
+    "issues": [],
+    "summary": "Guion escrito y contrastado con fuentes por Claude (NOAA y estudios sobre crías de tortuga)."
+  }
+}

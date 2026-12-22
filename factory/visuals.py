@@ -104,10 +104,12 @@ def _variants(query: str, subject: str) -> list[str]:
     return [q for q in dict.fromkeys(out) if q.strip()]
 
 
-def fetch_visual(query: str, min_seconds: float, dest_dir: Path, idx: int, used: set, subject: str = "") -> dict:
+def fetch_visual(query: str, min_seconds: float, dest_dir: Path, idx: int, used: set, subject: str = "",
+                 exact: list[str] | None = None) -> dict:
     """Devuelve {"type": "video"|"photo"|"none", "path": Path|None, "credit": str}."""
     dest_dir.mkdir(parents=True, exist_ok=True)
-    queries = _variants(query, subject)
+    # exact: búsquedas literales elegidas a mano para la historia; si fallan, las variantes de siempre
+    queries = list(exact or []) + _variants(query, subject)
     for q in dict.fromkeys(queries):
         data = _get("/videos/search", {"query": q, "orientation": "portrait", "per_page": 15, "size": "medium"})
         candidates = [v for v in data.get("videos", []) if v["id"] not in used and v.get("duration", 0) >= 3]
