@@ -229,7 +229,7 @@ def main() -> None:
         for round_ in range(3):
             items = [(i + 1, script["scenes"][i]["text"], str(v["path"])) for i, v in enumerate(visuals)
                      if v["type"] == "photo" and not v.get("flat") and not v.get("ok")]
-            bad = check_images(cfg, items) if items else {}
+            bad = check_images(cfg, items, subject) if items else {}
             if bad is None:
                 script["photo_check"] = "no disponible"
                 break

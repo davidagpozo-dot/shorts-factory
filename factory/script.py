@@ -391,7 +391,7 @@ def fact_check(cfg: dict, script: dict) -> dict:
 
 
 # ── Revisión de imágenes ───────────────────────────────────────────────────
-def check_images(cfg: dict, items: list[tuple[int, str, str]]) -> dict[int, str] | None:
+def check_images(cfg: dict, items: list[tuple[int, str, str]], subject: str = "") -> dict[int, str] | None:
     """Enseña las fotos a Gemini y devuelve {escena: motivo} de las que no encajan. None = no se pudo revisar.
 
     items: (número de escena, narración, ruta de la foto)
@@ -402,7 +402,9 @@ def check_images(cfg: dict, items: list[tuple[int, str, str]]) -> dict[int, str]
     from PIL import Image
 
     content: list[dict] = [{"type": "text", "text": (
-        "You check the photos of a short video about nature. For each scene you get its narration and its photo. "
+        f"You check the photos of a short nature video. Its main subject is: {subject or 'see narration'}. "
+        "Photos of people, portraits, indoor rooms, fences or buildings are ALWAYS bad unless the narration names them. "
+        "A scene that only talks to the viewer must show the main subject. For each scene you get its narration and its photo. "
         "Mark a photo as bad only if a viewer would find it wrong: unrelated subject (concert, building, random "
         "person, document, logo), clearly the wrong animal, or contradicting day/night. A photo of the main animal is "
         "always acceptable. Return ONLY JSON: {\"bad\": [{\"scene\": 3, \"why\": \"...\"}]}")}]
