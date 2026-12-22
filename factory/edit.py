@@ -333,6 +333,15 @@ def assemble(scene_clips: list[Path], voice: Path, words: list[dict], durs: list
         vol = cfg["video"]["music_volume"]
         afilter = f"[{mi}:a]volume={vol},afade=t=out:st={max(total - 1.5, 0):.2f}:d=1.5[m];"
         mix.append("[m]")
+    song = plan.get("outro_music")
+    if song:  # el golpe de la canción cae al terminar la voz; nunca empieza antes que la escena de outro
+        begin = max(song["voice_end"] + 0.1 - song["drop"], song["scene_start"])
+        skip = max(song["drop"] - (song["voice_end"] + 0.1 - begin), 0)
+        ins += ["-i", str(Path(song["path"]).resolve())]
+        afilter += (f"[{ins.count('-i') - 1}:a]atrim=start={skip:.3f},asetpts=PTS-STARTPTS,volume={song['volume']},"
+                    f"afade=t=in:d=0.2,afade=t=out:st={max(total - begin - 0.8, 0):.3f}:d=0.8,"
+                    f"adelay={int(begin * 1000)}:all=1[om];")
+        mix.append("[om]")
     afilter += f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:dropout_transition=0:normalize=0[a]"
     bar = f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=12:color=0xFFE500@0.95:t=fill"
     filt = f"[0:v]ass=captions.ass,{bar},format=yuv420p[v];{afilter}"

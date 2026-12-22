@@ -46,6 +46,10 @@ enabled = true
 text = "Don't forget to follow me for a new story every day!"
 emphasis = "follow"
 image = "branding/outro-1080x1920.png"
+music = "branding/outro-music.mp3"
+music_volume = 0.45
+music_drop = 2.8   # segundo del golpe dentro de la canción: se hace coincidir con el final de la voz
+hold = 3.0         # segundos de imagen + música cuando acaba la voz
 
 [video]
 width = 1080
