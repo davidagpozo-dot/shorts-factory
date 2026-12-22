@@ -473,7 +473,9 @@ def scene_male(c, t, d):
     """Primer plano: ella lo mira, él no se suelta."""
     zoom(c, 1 + .05 * ease(t, 0, d), 420, 1050)
     water(c, t, .9, (860, 300), rocks=False)
-    c.translate(0, -175)  # la acción, por encima de los subtítulos
+    c.save()  # la acción cabe entre los botones y los subtítulos
+    c.translate(0, -175)
+    zoom(c, .8, 330, 1205)
     tug = 5 * wob(t, 5) * clamp(wob(t, .5))
     l = angler(c, 640, 800, 1.95, t, .12, 1.1, 1, look=(-1, 1), blink=blinks(t, 1.7, 1.95, 4.2), angry=.25, swim=.7)
     male(c, 330 + tug, 1205, 1.85, t, 1, .9, tilt=-26 + tug, bite=.9)
@@ -481,8 +483,8 @@ def scene_male(c, t, d):
         for i in range(2):
             u = (t * .55 + i * .5) % 1
             heart(c, 170 + 26 * wob(u, 1, i), 1040 - 210 * u, .5 + .35 * u, .85 * math.sin(math.pi * u))
-    c.translate(0, 175)
-    front(c, t, (l[0], l[1] - 175), .9)
+    c.restore()
+    front(c, t, (330 + .8 * (l[0] - 330), 1030 + .8 * (l[1] - 1205)), .9)
 
 
 def scene_fuse(c, t, d):
@@ -490,7 +492,9 @@ def scene_fuse(c, t, d):
     k = ease(t, .7, d * .5)
     zoom(c, lerp(1, 1.12, ease(t, .4, d)), 470, 1010)
     water(c, t, .75, (900, 300), rocks=False)
+    c.save()  # la acción cabe entre los botones y los subtítulos
     c.translate(0, -165)
+    zoom(c, .8, 352, 1168)
     l = angler(c, 700, 780, 1.95, t, .1, 1.12, .8, look=(-1, .9), blink=blinks(t, 1.2, 4.6), angry=0, swim=.6)
     male(c, 352 + 16 * k, 1168, 1.85, t, 1, .8, tilt=-24, bite=.3, happy=1 if k > .6 else 0, swim=1 - .7 * k)
     # zona fundida
@@ -516,8 +520,8 @@ def scene_fuse(c, t, d):
     if k > .5:
         beat = 1 + .16 * max(0, wob(t, 1.2)) ** 4
         heart(c, 512, 1010, 1.25 * beat * back(t, d * .4, d * .4 + .4), .95)
-    c.translate(0, 165)
-    front(c, t, (l[0], l[1] - 165), .8)
+    c.restore()
+    front(c, t, (352 + .8 * (l[0] - 352), 1003 + .8 * (l[1] - 1168)), .8)
 
 
 def scene_together(c, t, d):
