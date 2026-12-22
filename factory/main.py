@@ -172,11 +172,15 @@ def main() -> None:
         if not args.no_check and not script.get("fact_check"):  # un guion ya verificado no se reescribe
             script["fact_check"] = fact_check(cfg, script)
             if script["fact_check"].get("wrong_answers") and not args.script:
-                # una respuesta "correcta" falsa no se arregla cambiando una frase: guion nuevo en formato clásico
-                print("[fact-check] una decisión A/B tiene mal la respuesta; hago el vídeo en formato clásico")
-                cfg["script"]["format"] = "facts"
-                script = write_script(cfg, research, history)
-                script["fact_check"] = fact_check(cfg, script)
+                # una respuesta "correcta" falsa no se arregla cambiando una frase: otra historia y, si no, clásico
+                for fmt in ("story", "facts"):
+                    print(f"[fact-check] una decisión A/B no es fiable; escribo otro guion ({fmt})")
+                    cfg["script"]["format"] = fmt
+                    history = history + [{"topic": script.get("topic", "")}]
+                    script = write_script(cfg, research, history)
+                    script["fact_check"] = fact_check(cfg, script)
+                    if not script["fact_check"].get("wrong_answers"):
+                        break
         add_outro(script, cfg)
         voice, words, durs = narrate(script["scenes"], work, cfg)
     (out_dir / "research.json").write_text(json.dumps(research, indent=2, ensure_ascii=False))
@@ -196,6 +200,31 @@ def main() -> None:
                          exact=scene.get("visual_queries"))
         visuals.append(vis)
         credits.append(vis["credit"])
+    # Gemini mira las fotos: las que no encajan se cambian por otra candidata y se vuelven a mirar
+    if not args.offline:
+        from .script import check_images
+        subject = script.get("image_subject") or script.get("topic", "")
+        for round_ in range(3):
+            items = [(i + 1, script["scenes"][i]["text"], str(v["path"])) for i, v in enumerate(visuals)
+                     if v["type"] == "photo" and not v.get("flat") and not v.get("ok")]
+            bad = check_images(cfg, items) if items else {}
+            if bad is None:
+                script["photo_check"] = "no disponible"
+                break
+            for n, _, _ in items:
+                i = n - 1
+                if n not in bad:
+                    visuals[i]["ok"] = True
+                    continue
+                print(f"[fotos] escena {n} descartada: {bad[n][:120]}")
+                scene = script["scenes"][i]
+                # 2ª vuelta: otra foto de la misma búsqueda; 3ª: el protagonista; si no, la de la escena vecina
+                visuals[i] = {"type": "none", "path": None, "credit": ""} if round_ == 2 else fetch_visual(
+                    scene.get("visual_query", "") if round_ == 0 else subject, durs[i], work, i, used, subject=subject,
+                    exact=scene.get("visual_queries") if round_ == 0 else None)
+                credits[i] = visuals[i]["credit"]
+            if not bad:
+                break
     # mejor repetir una imagen del tema (con otro movimiento) que dejar un fondo vacío
     found = [v for v in visuals if v["type"] != "none" and not v.get("flat")]
     plan = edit.plan_effects(script["scenes"], words, durs)

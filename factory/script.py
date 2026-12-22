@@ -84,6 +84,10 @@ Top performing Shorts in the niche right now:
 Topics this channel already covered (do NOT repeat them):
 {history}
 
+PROTAGONIST: the viewer IS a real animal (or plant) living a real moment of its life: hatching, migrating, hunting,
+hiding, raising young. Choices are what that species really does. NEVER a human in danger and never survival,
+medical, diving, storm or first-aid advice: people could follow it in real life.
+
 Structure, exactly 10 scenes, 105-135 words in total:
 1 hook: who you are and what is at stake (max 14 words).
 2 choice 1. 3 its reveal and why.
@@ -100,8 +104,9 @@ Rules for choices:
 
 Rules for images (they must TELL THE STORY, scene by scene):
 - "visual_queries": 2 literal Wikimedia Commons searches for exactly what happens in that scene, 1-3 plain
-  words, specific first and simpler second (e.g. ["ghost crab beach", "ghost crab"]). Same subject and same
-  time of day as the narration. No abstract concepts.
+  words, specific first and simpler second (e.g. ["ghost crab beach", "ghost crab"]). Always name the animal,
+  predator or place itself (species names are best). Same time of day as the narration. No abstract concepts,
+  no diagrams, no signs; for the last scene use the protagonist animal.
 
 Return JSON with exactly this shape:
 {{
@@ -370,7 +375,47 @@ def fact_check(cfg: dict, script: dict) -> dict:
         script["description"] = report["description_fix"].strip()
     if report.get("thumbnail_fix"):
         script["thumbnail_text"] = report["thumbnail_fix"]
+    # si hay que corregir la escena que revela una respuesta, la pregunta tampoco es fiable
+    reveals = {i + 2 for i, s in enumerate(script["scenes"]) if s.get("choice")}
+    touched = {int(x["scene"]) for x in applied} & reveals
+    report["wrong_answers"] = sorted({*(report.get("wrong_answers") or []), *(t - 1 for t in touched)})
     report["issues"] = applied
     report["provider"] = provider
     print(f"[fact-check] {len(applied)} corrección(es) aplicadas vía {provider}: {report.get('summary', '')}")
     return report
+
+
+# ── Revisión de imágenes ───────────────────────────────────────────────────
+def check_images(cfg: dict, items: list[tuple[int, str, str]]) -> dict[int, str] | None:
+    """Enseña las fotos a Gemini y devuelve {escena: motivo} de las que no encajan. None = no se pudo revisar.
+
+    items: (número de escena, narración, ruta de la foto)
+    """
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    content: list[dict] = [{"type": "text", "text": (
+        "You check the photos of a short video about nature. For each scene you get its narration and its photo. "
+        "Mark a photo as bad only if a viewer would find it wrong: unrelated subject (concert, building, random "
+        "person, document, logo), clearly the wrong animal, or contradicting day/night. A photo of the main animal is "
+        "always acceptable. Return ONLY JSON: {\"bad\": [{\"scene\": 3, \"why\": \"...\"}]}")}]
+    for n, text, path in items:
+        img = Image.open(path).convert("RGB")
+        img.thumbnail((384, 384))
+        buf = BytesIO()
+        img.save(buf, "JPEG", quality=80)
+        content += [{"type": "text", "text": f"Scene {n}: {text}"},
+                    {"type": "image_url", "image_url": {
+                        "url": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()}}]
+
+    def validate(data: dict) -> None:
+        assert isinstance(data.get("bad"), list), "formato inválido"
+
+    try:
+        data = _call("gemini", cfg, [{"role": "user", "content": content}], validate, temperature=0.1)
+        return {int(b["scene"]): str(b.get("why", "")) for b in data["bad"]}
+    except Exception as exc:  # noqa: BLE001
+        print(f"[fotos] no se pudieron revisar: {exc}")
+        return None
