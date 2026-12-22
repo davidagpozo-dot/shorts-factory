@@ -1,0 +1,148 @@
+{
+  "analysis": "Interactive survival story: second person, three choices and a score.",
+  "inspired_by": [],
+  "topic": "Fork-tailed drongo false alarm story",
+  "image_subject": "fork-tailed drongo",
+  "title": "Could You Survive As The Bird That Lies?",
+  "thumbnail_text": [
+    "THIS BIRD",
+    "LIES",
+    "TO STEAL"
+  ],
+  "thumbnail_image": "redo/img/drongo-1.jpg",
+  "scenes": [
+    {
+      "text": "You are a drongo, a bird that lies to steal food. Can you survive?",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "lies",
+      "image_file": "redo/img/drongo-1.jpg"
+    },
+    {
+      "text": "A meerkat just caught a juicy grub. Do you shout a false alarm, or wait for scraps?",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "meerkat",
+      "image_file": "redo/img/drongo-2.jpg",
+      "choice": {
+        "a": "FALSE ALARM",
+        "b": "WAIT",
+        "answer": "a"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "False alarm! It runs for cover, and you steal the grub it dropped.",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "steal",
+      "image_file": "redo/img/drongo-3.jpg"
+    },
+    {
+      "text": "Next time, nobody believes you. Do you call louder, or copy another animal's alarm?",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "nobody",
+      "image_file": "redo/img/drongo-4.jpg",
+      "choice": {
+        "a": "CALL LOUDER",
+        "b": "COPY ANOTHER",
+        "answer": "b"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Copy another! Changing the alarm often fools them again. Stolen food can be about a quarter of your diet.",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "fools",
+      "image_file": "redo/img/drongo-5.jpg"
+    },
+    {
+      "text": "Then a real eagle appears overhead. This time, your alarm is true.",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "true",
+      "image_file": "redo/img/drongo-6.jpg"
+    },
+    {
+      "text": "The eagle lands nearby. Do you dive at its head, or hide?",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "eagle",
+      "image_file": "redo/img/drongo-7.jpg",
+      "choice": {
+        "a": "DIVE AT IT",
+        "b": "HIDE",
+        "answer": "a"
+      },
+      "pause": 2.4
+    },
+    {
+      "text": "Dive! Drongos often mob birds of prey, even much bigger ones, to drive them away.",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "mob",
+      "image_file": "redo/img/drongo-8.jpg"
+    },
+    {
+      "text": "The eagle leaves, and the meerkats trust you again. Big mistake.",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "mistake",
+      "image_file": "redo/img/drongo-9.jpg"
+    },
+    {
+      "text": "Comment your score out of three!",
+      "visual_queries": [
+        "Dicrurus adsimilis",
+        "fork-tailed drongo"
+      ],
+      "visual_query": "fork-tailed drongo",
+      "emphasis": "score",
+      "image_file": "redo/img/drongo-1.jpg"
+    }
+  ],
+  "description": "Step into the feathers of Africa's trickster bird. Make 3 choices and find out if you could lie, steal and survive like a drongo. How many did you get right?",
+  "hashtags": [
+    "#shorts",
+    "#drongo",
+    "#animals",
+    "#quiz",
+    "#nature"
+  ],
+  "pinned_comment": "What was your score: 0, 1, 2 or 3? Would you have believed the drongo? 🐦",
+  "fact_check_notes": "False alarms at meerkats and babblers: Flower 2011 (Proc. R. Soc. B). Switching calls after failure and about a quarter of food intake: Flower, Gribble & Ridley 2014 (Science). Raptor mobbing: field guides and recordings, no quantitative study. 'Trust you again' is a story ending.",
+  "fact_check": {
+    "verdict": "ok",
+    "issues": [],
+    "summary": "Datos contrastados a mano: Proc. R. Soc. B 2011, Science 2014 y guías de campo."
+  }
+}
