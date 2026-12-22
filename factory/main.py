@@ -272,7 +272,9 @@ def main() -> None:
     write_metadata(out_dir, script, research, credits, total, cfg["channel"].get("signature", ""))
     from .thumbnail import frame_from_video, make_thumbnail
     lines = [str(x).upper() for x in script.get("thumbnail_text") or []][:4] or script["title"].upper().split(" ", 2)
-    make_thumbnail(frame_from_video(clips[0], work / "thumb_bg.png"), lines, out_dir / "thumbnail.jpg")
+    chosen = Path(script.get("thumbnail_image") or "")  # opcional: imagen elegida a mano en el guion
+    bg = chosen if chosen.is_file() else frame_from_video(clips[0], work / "thumb_bg.png")
+    make_thumbnail(bg, lines, out_dir / "thumbnail.jpg")
     print(f"[thumbnail] {' / '.join(lines)}")
 
     if not args.offline and not args.script:
