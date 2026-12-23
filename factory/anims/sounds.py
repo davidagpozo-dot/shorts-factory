@@ -59,6 +59,34 @@ def make(kind: str) -> np.ndarray:
         out[:len(one)] += one * .85
         out[int(.22 * SR):int(.22 * SR) + len(one)] += one * .6
         return out
+    if kind == "pluck":
+        d = .22
+        return (_sweep(523, 520, d) + .4 * _sweep(1046, 1040, d)) * _env(d, .003, 20) * .26
+    if kind == "pop":  # sale un cubo
+        d = .16
+        return _sweep(210, 640, d) * _env(d, .003, 18) * .7
+    if kind == "squirt":
+        d = .6
+        n = _rng.standard_normal(int(d * SR))
+        return (_low(n, 3800) - _low(n, 700)) * _env(d, .03, 4) * (.75 + .25 * np.sin(2 * np.pi * 23 * _t(d))) * .28
+    if kind == "freeze":
+        d = 1.0
+        t, x = _t(d), np.zeros(int(d * SR))
+        for k in range(9):
+            f = 2100 + 330 * ((k * 5) % 9)
+            x += np.where(t > k * .09, np.sin(2 * np.pi * f * t) * np.exp(-np.maximum(t - k * .09, 0) * 13), 0) * .07
+        return x
+    if kind == "crack":
+        d = .5
+        n = _rng.standard_normal(int(d * SR))
+        hits = sum(np.where(_t(d) > a, np.exp(-np.maximum(_t(d) - a, 0) * 55), 0) for a in (0, .05, .13, .21))
+        return (n - _low(n, 1400)) * hits * .16
+    if kind == "tick":
+        d = .09
+        return _sweep(1050, 950, d) * _env(d, .001, 45) * .6
+    if kind == "ding":
+        d = .7
+        return (_sweep(1047, 1046, d) + .6 * _sweep(1568, 1567, d)) * _env(d, .003, 7) * .2
     raise ValueError(kind)
 
 
@@ -76,6 +104,23 @@ def ambience(d: float) -> np.ndarray:
     return x * np.minimum(t / .5, 1) * np.minimum((d - t) / .8, 1)
 
 
+def quiz_bed(d: float) -> np.ndarray:
+    """Base de concurso muy suave: bajo punteado y platillo, a 100 pulsos por minuto."""
+    x, step = np.zeros(int(d * SR) + SR), .3
+    notes = (110, 0, 110, 131, 0, 110, 147, 131, 98, 0, 98, 123, 0, 98, 131, 123)
+    hat = _rng.standard_normal(int(.05 * SR))
+    hat = (hat - _low(hat, 5000)) * _env(.05, .001, 90) * .035
+    for k in range(int(d / step)):
+        i, f = int(k * step * SR), notes[k % len(notes)]
+        if f:
+            n = (_sweep(f, f * .995, .28) + .35 * _sweep(2 * f, 2 * f * .995, .28)) * _env(.28, .004, 11) * .12
+            x[i:i + len(n)] += n
+        if k % 2:
+            x[i:i + len(hat)] += hat
+    t = _t(d)
+    return x[:len(t)] * np.minimum(t / .3, 1) * np.minimum((d - t) / .8, 1)
+
+
 def save(x: np.ndarray, out: Path) -> Path:
     with wave.open(str(out), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
@@ -91,7 +136,9 @@ def events(anims: list[str | None], starts: list[float], durs: list[float], work
     if not idx:
         return out
     end = starts[idx[-1]] + durs[idx[-1]]
-    out.append((starts[idx[0]], save(ambience(end - starts[idx[0]]), workdir / "anim_ambience.wav")))
+    first = importlib.import_module(f"factory.anims.{anims[idx[0]].split(':')[0]}")
+    bed = quiz_bed if getattr(first, "AMBIENCE", "sea") == "quiz" else ambience
+    out.append((starts[idx[0]], save(bed(end - starts[idx[0]]), workdir / "anim_ambience.wav")))
     for i in idx:
         mod, scene = anims[i].split(":")
         fn = getattr(importlib.import_module(f"factory.anims.{mod}"), "sounds", None)

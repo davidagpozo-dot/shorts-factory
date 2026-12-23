@@ -1,0 +1,105 @@
+{
+  "analysis": "Facts quiz: one lie hidden among true animal facts; the answer comes at the end to hold retention. Builds on the wombat Short, the channel's most viewed.",
+  "inspired_by": [
+    "8 Mind Blowing Orangutan Facts | Our Planet",
+    "5 Amazing Science Facts"
+  ],
+  "topic": "One animal fact is a lie: wombat cubes, horned lizard blood, wood frog freezing, ostrich head in sand",
+  "image_subject": "animals",
+  "title": "One Of These Animal Facts Is A LIE",
+  "thumbnail_text": [
+    "ONE IS",
+    "A LIE"
+  ],
+  "thumbnail_image": "redo/img/liefacts-thumb.png",
+  "scenes": [
+    {
+      "text": "One of these animal facts is a lie. Can you spot it?",
+      "visual_query": "animals",
+      "emphasis": "lie",
+      "anim": "liefacts:intro"
+    },
+    {
+      "text": "One. Wombats poop cubes.",
+      "visual_query": "animals",
+      "emphasis": "cubes",
+      "anim": "liefacts:wombat",
+      "pause": 0.5
+    },
+    {
+      "text": "Two. This lizard shoots blood from its eyes.",
+      "visual_query": "animals",
+      "emphasis": "blood",
+      "anim": "liefacts:lizard",
+      "pause": 0.3
+    },
+    {
+      "text": "Three. This frog freezes solid, then hops away in spring.",
+      "visual_query": "animals",
+      "emphasis": "freezes",
+      "anim": "liefacts:frog",
+      "pause": 0.3
+    },
+    {
+      "text": "Four. Scared ostriches bury their heads in the sand.",
+      "visual_query": "animals",
+      "emphasis": "bury",
+      "anim": "liefacts:ostrich",
+      "pause": 0.4
+    },
+    {
+      "text": "So, which one is the lie?",
+      "visual_query": "animals",
+      "emphasis": "lie",
+      "anim": "liefacts:question",
+      "pause": 2.4
+    },
+    {
+      "text": "The cubes are real. Their intestines shape them.",
+      "visual_query": "animals",
+      "emphasis": "real",
+      "anim": "liefacts:true1"
+    },
+    {
+      "text": "The blood is real too.",
+      "visual_query": "animals",
+      "emphasis": "blood",
+      "anim": "liefacts:true2"
+    },
+    {
+      "text": "And the frog's heart stops all winter, then beats again.",
+      "visual_query": "animals",
+      "emphasis": "heart",
+      "anim": "liefacts:true3",
+      "pause": 0.3
+    },
+    {
+      "text": "The lie is the ostrich! It lowers its head to turn its eggs.",
+      "visual_query": "animals",
+      "emphasis": "ostrich",
+      "anim": "liefacts:lie",
+      "pause": 0.4
+    },
+    {
+      "text": "Which number did you pick?",
+      "visual_query": "animals",
+      "emphasis": "number",
+      "anim": "liefacts:vote"
+    }
+  ],
+  "description": "Three of these animal facts are true and one is a lie. Which number did you pick before the answer? Be honest!",
+  "hashtags": [
+    "#shorts",
+    "#animalfacts",
+    "#animals",
+    "#quiz",
+    "#animation"
+  ],
+  "pinned_comment": "Which one did you think was the lie: 1, 2, 3 or 4? 👀",
+  "fact_check_notes": "Wombat: Yang et al., Soft Matter 2021. Horned lizard: National Geographic. Wood frog: US National Park Service. Ostrich myth: Live Science, Discover Wildlife.",
+  "fact_check": {
+    "verdict": "ok",
+    "issues": [],
+    "summary": "Datos contrastados a mano: Soft Matter (2021), National Geographic, National Park Service y Live Science."
+  }
+}
